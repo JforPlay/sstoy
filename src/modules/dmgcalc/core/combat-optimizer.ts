@@ -7,6 +7,7 @@ import type { LiveCombatInput } from './combat-live-build';
 import { createCombatRuntime } from './combat-runtime';
 import { withNormalDodgeCancel } from './combat-normal-cancel';
 import {MAX_SEARCH_WORKERS} from './combat-search-limits';
+import {normalAttackPending} from './combat-action-status';
 
 export interface CyclePolicy { hotaruHold: number; tiliaHold: number; ultimateHold: number; mainHold: number; supportsFirst: boolean; longSkillHold?:boolean;transform?:'tank'|'cannon'; normalCancelEvery?: number }
 export interface CycleCast { time: number; action: string; sp: number; requiredSp: number }
@@ -31,6 +32,7 @@ export function makeCyclePolicy(config: CyclePolicy, main: string, supports: str
       const nearEnd = time > 172;
       const holdForMain = (maximum: number) => !nearEnd && mainReady > 0 && mainReady <= maximum;
       const allowed = legal.filter(id => {
+        if(normalAttackPending(state,id.split(':')[0]!))return false;
         if (id === `${supports[0]}:skill`) return !holdForMain(config.hotaruHold);
         if (id === `${supports[1]}:skill`) return !holdForMain(config.tiliaHold);
         if (id.includes('ultimate')) return !holdForMain(config.ultimateHold);
@@ -123,7 +125,8 @@ export function optimizeExampleCycles(example: CombatBuildExample, tables: Examp
     if (Math.abs(state.damage - entry.result.damage) > .01) throw new Error('Cycle replay disagrees with search');
     candidates.push({ name: entry.result.name, policy: entry.config, damage: entry.result.damage, damageScore: entry.result.damageScore,
       improvement: entry.result.damageScore - baseline, casts, counts: state.counts, bossLevel: state.boss!.level, sp: state.sp.ledger.pools,
-      actions:(state.actionLog??[]).map(row=>({...row,end:Math.min(row.end,example.durationSeconds)})),strategyIndex:entry.index });
+      actions:(state.actionLog??[]).map(row=>({...row,end:Math.min(row.end,example.durationSeconds),
+        ...(!row.endReason?{endReason:'battle-end' as const}: {})})),strategyIndex:entry.index });
     if (candidates.length === 5) break;
   }
   const control = tables.bossTables.technical[tables.bossTables.levels[options.boss].NonDamageScoreGet];

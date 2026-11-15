@@ -1348,7 +1348,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       else if (action.id === '108:skill') state.kasimira = kasimira.cast(state.kasimira!, kasimiraApi(state, api));
     },
     onActionEnd(state, action, interrupted, api) {
-      if(!interrupted)recordEvent(state,api,{kind:'end',actor:action.actor,slot:action.id.includes('ultimate')?4:action.flag===4?2:5,spCapacity:state.sp.ledger.pools[action.actor]?.capacity});
+      recordEvent(state,api,{kind:'end',actor:action.actor,slot:action.id.includes('ultimate')?4:action.flag===4?2:5,spCapacity:state.sp.ledger.pools[action.actor]?.capacity});
       const adapter=supportAdapters[action.actor];
       if(adapter?.end) state.supportScripts![action.actor]=adapter.end(state.supportScripts![action.actor]!,supportApi(state,api,action.actor),action.id.slice(action.actor.length+1),interrupted);
       if (action.id === '115:skill') hotaru.onEntryEnd(hotaruApi(state, api));

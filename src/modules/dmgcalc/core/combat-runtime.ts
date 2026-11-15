@@ -14,6 +14,7 @@ import type { GrayState } from './combat-gray';
 import type { CombatProcState } from './combat-procs';
 import type { CombatPartyProcState } from './combat-proc-dispatch';
 import type { CombatShieldState } from './combat-shields';
+import {isAttackEvent,isActionEffectEvent,normalAttackPending} from './combat-action-status';
 
 export interface CombatActorSpec { id: string; main: boolean; spCapacity: number; efficiency: number }
 export interface CombatAction {
@@ -40,8 +41,9 @@ export interface RuntimeEvent {
   feature?: Record<string, any>;
   featureFlags?: number;
 }
-interface ActorMotion { action: string; token: number; started: number; ends: number; combo: CompiledCombo }
-export interface CombatActionLog {time:number;end:number;actor:string;action:string;automatic:boolean;flag:number;interrupted:boolean;sp:number;requiredSp:number}
+interface ActorMotion { action: string; token: number; started: number; ends: number; combo: CompiledCombo;flag?:number;attackEvents?:number }
+export interface CombatActionLog {time:number;end:number;actor:string;action:string;automatic:boolean;flag:number;interrupted:boolean;sp:number;requiredSp:number;
+  endReason?:'finished'|'recovery-cancel'|'before-attack-cancel'|'partial-cancel'|'transition'|'battle-end';attackEvents?:number;cancelledAttackEvents?:number}
 export interface CombatRuntimeState {
   actionLog?:CombatActionLog[];
   tick: number; sequence: number; token: number; sp: CombatHitSpState;
@@ -323,7 +325,12 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
     if (!motion) return;
     if(state.actionLog){
       const index=state.actionLog.map(row=>row.actor===actor).lastIndexOf(true);
-      state.actionLog=state.actionLog.map((row,i)=>i===index?{...row,end:state.tick/scenario.fps,interrupted}:row);
+      const pending=state.queue.filter(event=>event.token===motion.token&&event.kind==='combo'&&event.comboEvent);
+      const cancelledAttackEvents=pending.filter(event=>isAttackEvent(event.comboEvent!)).length;
+      const attackEvents=motion.attackEvents??0;
+      const endReason:CombatActionLog['endReason']=!interrupted?'finished':cancelledAttackEvents?(attackEvents?'partial-cancel':'before-attack-cancel'):
+        pending.some(event=>isActionEffectEvent(event.comboEvent!))?'transition':'recovery-cancel';
+      state.actionLog=state.actionLog.map((row,i)=>i===index?{...row,end:state.tick/scenario.fps,interrupted,endReason,attackEvents,cancelledAttackEvents}:row);
     }
     const action = actions.get(motion.action)!;
     delete state.motions[actor];
@@ -339,7 +346,7 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
     if (!allowed(state, action,interruptMotion)) throw new Error(`Illegal action ${action.id} at ${state.tick / scenario.fps}s`);
     endMotion(state, action.actor, true);
     const token = ++state.token;
-    state.motions[action.actor] = { action: action.id, token, started: state.tick, ends: state.tick + ticks(action.combo.duration), combo: action.combo };
+    state.motions[action.actor] = { action: action.id, token, started: state.tick, ends: state.tick + ticks(action.combo.duration), combo: action.combo,flag:action.flag,attackEvents:0 };
     const key=action.cooldownKey ?? action.id,charge=state.chargeRecovery?.[key];
     state.useReady ??={};
     state.useReady[key]=state.tick+ticks(action.useInterval ?? 0);
@@ -362,7 +369,7 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
     const combo = scenario.comboFor?.(state, action,api) ?? action.combo;
     if(scenario.recordActions)state.actionLog=[...(state.actionLog??[]),{time:state.tick/scenario.fps,end:state.tick/scenario.fps+combo.duration,
       actor:action.actor,action:action.id,automatic:Boolean(action.automatic),flag:action.flag,interrupted:false,sp:beforeSp/10000,requiredSp:action.spCost/10000}];
-    state.motions[action.actor] = { action: action.id, token, started: state.tick, ends: state.tick + ticks(combo.duration), combo };
+    state.motions[action.actor] = { action: action.id, token, started: state.tick, ends: state.tick + ticks(combo.duration), combo,flag:action.flag,attackEvents:0 };
     for (const event of combo.events) {
       api.schedule({ kind: 'combo', actor: action.actor, action: action.id, token,
         comboEvent: event.event, skillKey: action.skillKey }, event.time);
@@ -386,7 +393,7 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
         if(next){
           if(state.actionLog){
             const index=state.actionLog.map(row=>row.actor===event.actor).lastIndexOf(true);
-            state.actionLog=state.actionLog.map((row,i)=>i===index?{...row,end:state.tick/scenario.fps}:row);
+            state.actionLog=state.actionLog.map((row,i)=>i===index?{...row,end:state.tick/scenario.fps,endReason:'finished',attackEvents:state.motions[event.actor]?.attackEvents??0,cancelledAttackEvents:0}:row);
             state.actionLog=[...state.actionLog,{time:state.tick/scenario.fps,end:state.tick/scenario.fps+next.duration,
               actor:action.actor,action:`${action.id}:continuation`,automatic:true,flag:action.flag,interrupted:false,sp:state.sp.ledger.pools[action.actor]!.value/10000,requiredSp:0}];
           }
@@ -394,14 +401,20 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
           // additional SP, charge, cast proc or cooldown restart.
           const token=++state.token,api=apiFor(state);
           state.counts[`${action.id}:continuation`]=(state.counts[`${action.id}:continuation`] ?? 0)+1;
-          state.motions[event.actor]={action:action.id,token,started:state.tick,ends:state.tick+ticks(next.duration),combo:next};
+          state.motions[event.actor]={action:action.id,token,started:state.tick,ends:state.tick+ticks(next.duration),combo:next,flag:action.flag,attackEvents:0};
           for(const frame of next.events)api.schedule({kind:'combo',actor:event.actor,action:action.id,token,comboEvent:frame.event,skillKey:action.skillKey},frame.time);
           api.schedule({kind:'activation-end',actor:event.actor,action:action.id,token},next.activationEnd);
           api.schedule({kind:'anticipation-end',actor:event.actor,action:action.id,token},next.anticipationEnd ?? 0);
           api.schedule({kind:'action-end',actor:event.actor,action:action.id,token},next.duration);
         }else endMotion(state, event.actor, false);
       }
-      else scenario.onEvent(state, event, apiFor(state));
+      else {
+        if(event.kind==='combo'&&event.token!==undefined&&event.comboEvent&&isAttackEvent(event.comboEvent)){
+          const motion=state.motions[event.actor];
+          if(motion)state.motions[event.actor]={...motion,attackEvents:(motion.attackEvents??0)+1};
+        }
+        scenario.onEvent(state, event, apiFor(state));
+      }
     }
   };
   return {
@@ -433,7 +446,7 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
         for (const actor of scenario.actors) {
           const actionId = scenario.automatic?.(state, actor.id,apiFor(state));
           const action = actionId ? actions.get(actionId) : undefined;
-          if (action && allowed(state, action)) begin(state, action);
+          if (action && !normalAttackPending(state,actor.id,scenario.fps) && allowed(state, action)) begin(state, action);
         }
         dispatch(state);
         state.tick++;

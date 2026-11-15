@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {makeCyclePolicy} from '../core/combat-optimizer';
 import type {CombatRuntimeState} from '../core/combat-runtime';
-const state={ready:{},buffs:{}} as CombatRuntimeState;
+const state={ready:{},buffs:{},motions:{}} as CombatRuntimeState;
 const config={hotaruHold:0,tiliaHold:0,ultimateHold:0,mainHold:0,supportsFirst:false};
 describe('character-independent cycle priorities',()=>{
   it('does not drop bound second/third stages that are not named exactly skill',()=>{
