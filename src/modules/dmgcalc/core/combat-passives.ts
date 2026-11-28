@@ -7,7 +7,18 @@ import { getCombatValue, type CombatLevelContext } from './rotation-values';
 export function applyBuildPassives(base: ResolvedCombatAttributes, actorId: number, context: CombatLevelContext,
   tables: Pick<CombatBuildTables, 'talentGroups'|'talents'|'effects'|'effectValues'|'notes'>): ResolvedCombatAttributes {
   let result = base;
-  const groups = new Set(Object.values(tables.talentGroups).filter(group => group.CharId === actorId && group.Background <= context.limitBreak).map(group => group.Id));
+  // Ordinary nodes precede each group's key (duplicate-breakthrough) node.
+  // PlayerTalentData.UpdateTalentGroupLock opens the first group at LB0;
+  // activating its key opens the next group's ordinary nodes at LB1, etc.
+  const available=Object.values(tables.talentGroups).filter(group=>group.CharId===actorId);
+  const groups=new Set<number>();
+  let current=available.find(group=>!group.PreGroup);
+  for(let unlocked=0;current&&unlocked<=context.limitBreak;unlocked++){
+    if(groups.has(current.Id))throw new Error(`Cyclic talent groups for ${actorId}`);
+    groups.add(current.Id);
+    const previous=current.Id;
+    current=available.find(group=>group.PreGroup===previous);
+  }
   for (const talent of Object.values(tables.talents).filter(row => row.Type === 2 && groups.has(row.GroupId))) {
     const references = talent.EffectId;
     const ids = Array.isArray(references) ? references.map(Number) : Object.entries(talent)

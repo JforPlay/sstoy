@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.dont_write_bytecode = True
-from housing_animation_export import add_idle_animation
+from housing_animation_export import add_character_animations
 spec = importlib.util.spec_from_file_location('housing_export', Path(__file__).with_name('export-housing-models.py'))
 base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
@@ -173,7 +173,7 @@ def main():
             raise ValueError(f'Incomplete character {skin} dependencies: {missing}, {stats}')
         filename = f'character-{skin}.glb'
         animation_path = next((root / f'char_sd_{skin}_animations.unity3d' for root in roots if (root / f'char_sd_{skin}_animations.unity3d').exists()), None)
-        blob, animation = add_idle_animation(scene.export(file_type='glb'), converter, skin_nodes, animation_path, skin)
+        blob, animation = add_character_animations(scene.export(file_type='glb'), converter, skin_nodes, animation_path, skin)
         (target / filename).write_bytes(blob)
         manifest[skin] = dict(characterId=int(skin[:-2]) if args.all else args.character, model=f'character-{skin}', expressions=expressions, animation=animation, **stats)
         print(filename, json.dumps(stats), flush=True)

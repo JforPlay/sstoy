@@ -41,9 +41,9 @@ describe('badge data and aggregation', () => {
     expect(partySkillLevel('assist1','skill')).toBe(10);
     expect(partySkillLevel('assist2','ultimate')).toBe(7);
     const input=captureCombatInput(getState(),window.state,{},GameData.characters);
-    expect(input.actors[0]!.skillSlots[2]).toBe(9);
-    expect(input.actors[1]!.skillSlots[4]).toBe(10);
-    expect(input.actors[2]!.skillSlots[5]).toBe(7);
+    expect(input.actors[0]!.skillSlots[5]).toBe(9);
+    expect(input.actors[1]!.skillSlots[2]).toBe(10);
+    expect(input.actors[2]!.skillSlots[4]).toBe(7);
     expect(window.state.skillLevels.master[Number(GameData.characters['103']!.NormalAtkId)]).toBe(9);
     setPartySkillLevel('assist1','skill',16);
     expect(partySkillLevel('assist1','skill')).toBe(10);

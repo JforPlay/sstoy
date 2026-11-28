@@ -14,7 +14,7 @@ import type { GrayState } from './combat-gray';
 import type { CombatProcState } from './combat-procs';
 import type { CombatPartyProcState } from './combat-proc-dispatch';
 import type { CombatShieldState } from './combat-shields';
-import {isAttackEvent,isActionEffectEvent,normalAttackPending} from './combat-action-status';
+import {isAttackEvent,isActionEffectEvent,normalAttackPending,attackReleasePending} from './combat-action-status';
 
 export interface CombatActorSpec { id: string; main: boolean; spCapacity: number; efficiency: number }
 export interface CombatAction {
@@ -108,6 +108,7 @@ export interface CombatRuntimeApi {
 }
 export interface CombatScenario {
   recordActions?:boolean;
+  completeAttackEvents?:boolean;
   fps: number;
   actors: CombatActorSpec[];
   actions: CombatAction[];
@@ -315,6 +316,7 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
     if (state.pausedCooldowns?.[cooldownKey]!==undefined || state.tick < (state.ready[cooldownKey] ?? 0) || state.sp.ledger.pools[action.actor]!.value < action.spCost) return false;
     const motion = state.motions[action.actor];
     if (motion && !interruptMotion) {
+      if(scenario.completeAttackEvents&&attackReleasePending(state,action.actor))return false;
       if (!comboAllows(motion.combo, (state.tick - motion.started) / scenario.fps, action.flag,
         action.skillKey===null?undefined:Number(action.skillKey))) return false;
     }

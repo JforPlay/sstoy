@@ -41,6 +41,8 @@
 .housing-note { margin-top: 1rem; padding: .85rem 1rem; border-left: 3px solid var(--primary-color); background: var(--bg-card); border-radius: 6px; }
 .housing-details img { display: block; width: 96px; height: 96px; object-fit: contain; margin: .5rem auto; }
 .housing-details h3 { font-size: 1rem; margin-bottom: .5rem; }
+.housing-details label.housing-help { display: block; }
+.housing-details label.housing-help .housing-input { margin-top: .3rem; }
 .housing-details p { font-size: .8rem; color: var(--text-secondary); margin-bottom: .5rem; white-space: pre-line; }
 .housing-details .btn { width: 100%; margin-top: .5rem; }
 .housing-summary { border-top: 1px solid var(--border); padding-top: .75rem; margin-top: 1rem; font-size: .8rem; }

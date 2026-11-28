@@ -8,7 +8,7 @@ import { HousingPreview } from './housing-preview';
 import type { Furniture, Layout, Placement, Room, RoomSize, DefaultFurniture } from './housing-layout';
 
 type Item = { Title: string; Desc?: string; Icon?: string };
-type HousingCharacter = { characterId: number; model: string; expressions?: number[]; animation?: { name: string } | null };
+type HousingCharacter = { characterId: number; model: string; expressions?: number[]; animation?: { name: string;clips?:{name:string}[] } | null };
 const storageKey = 'housingLayoutV1';
 let furniture: Record<string, Furniture> = {};
 let rooms: Record<string, Room> = {};
@@ -294,7 +294,13 @@ function renderInspector(): void {
     <button class="btn btn-secondary ${previewMode === '2d' ? 'active' : ''}" data-preview="2d" aria-pressed="${previewMode === '2d'}">2D</button></div>
     ${previewMode === '3d' ? `<div id="housing-model-preview" class="housing-model-preview" role="group" aria-label="${esc(title)} 3D"></div><p class="housing-help">${t('previewHelp')}</p>` : `<img class="housing-preview-image" src="${esc(imageUrl)}" alt="${esc(title)}">`}` : '';
   const motionToggle = character?.animation ? `<label class="housing-help"><input type="checkbox" id="housing-motion" ${motionEnabled ? 'checked' : ''}> ${t('idleMotion')}</label>` : '';
-  const expressionSelect = (character?.expressions?.length ? `<label class="housing-help">${t('expression')}<select class="housing-input" id="housing-expression">${character.expressions.map(id => `<option value="${id}" ${(characterExpressions[character.model] || 1) === id ? 'selected' : ''}>${id === 1 ? t('expressionDefault') : `${t('expression')} ${id}`}</option>`).join('')}</select></label>` : '') + motionToggle;
+  const motions=character?.animation?.clips;
+  const motionSelect=motions?.length?`<label class="housing-help">${t('motionPreview')}<select class="housing-input" id="housing-motion-clip">${motions.map(clip=>{
+    const suffix=clip.name.replace(/^SDact_\d+_/,'');
+    const label=suffix.replace(/^(Idle|Walk|Show|Catch|Sit|inter)(?=_|$)/,kind=>t(`motion${kind}`));
+    return `<option value="${esc(clip.name)}">${esc(label.replaceAll('_',' · '))}</option>`;
+  }).join('')}</select></label>`:'';
+  const expressionSelect = (character?.expressions?.length ? `<label class="housing-help">${t('expression')}<select class="housing-input" id="housing-expression">${character.expressions.map(id => `<option value="${id}" ${(characterExpressions[character.model] || 1) === id ? 'selected' : ''}>${id === 1 ? t('expressionDefault') : `${t('expression')} ${id}`}</option>`).join('')}</select></label>` : '') + motionToggle+motionSelect;
   detail.innerHTML = character ? `${preview}<h3>${esc(title)}</h3>${expressionSelect}<p>${t('characterPreview')}</p><button class="btn btn-primary" data-action="show-character">${t('showCharacter')}</button><button class="btn btn-secondary" data-action="hide-character" ${characterModel ? '' : 'disabled'}>${t('hideCharacter')}</button>` : f ? `${preview}<h3>${esc(name(f.Id))}</h3>
     <p>${f.L} × ${f.W} × ${f.H}<br>${t('collection')}: ${f.CollectionValue || 0}<br>${t('category')}: ${t(`category${f.Tab}`)}${p ? `<br>X ${p.x} · Y ${p.y} · ${p.rotation}°` : ''}</p>
     <p>${esc(names[items[f.Id]?.Desc || ''] || '')}</p>
@@ -310,6 +316,8 @@ function renderInspector(): void {
   }
   const expressionInput = document.getElementById('housing-expression') as HTMLSelectElement | null;
   const motionInput = document.getElementById('housing-motion') as HTMLInputElement | null;
+  const clipInput=document.getElementById('housing-motion-clip') as HTMLSelectElement|null;
+  if(clipInput)clipInput.onchange=()=>inspectorPreview?.setClip(clipInput.value);
   if (motionInput) motionInput.onchange = () => {
     motionEnabled = motionInput.checked;
     inspectorPreview?.setMotion(motionEnabled);

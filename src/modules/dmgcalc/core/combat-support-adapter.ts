@@ -42,6 +42,7 @@ export interface SupportCombatApi {
   bossBroken?():boolean;
   bossHpPercent?():number;
   actorActive?(actor:string):boolean;
+  actorResident?(actor:string):boolean;
   buffLimit?(id:number):number;
   buffDuration?(id:number):number;
   extendBuff?(owner:string,id:number,seconds:number):void;

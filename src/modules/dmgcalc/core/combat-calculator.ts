@@ -1,5 +1,5 @@
 import { readCombatAttribute, readScopedCombatAttribute, type CombatAttributeLimit } from './combat-attributes';
-import { calculateCombatDamage, type ResistanceRules } from './combat-damage';
+import { calculateCombatDamage, type ResistanceRules, type CombatDamageInput } from './combat-damage';
 import type { ResolvedCombatAttributes } from './combat-effects';
 import { resolveCombatHit, type CombatHitDefinition } from './combat-hit';
 import type { CombatLevelContext } from './rotation-values';
@@ -45,7 +45,7 @@ export function calculateResolvedCombatHit(definition: CombatHitDefinition, cont
   const targetScoped = (type: number) => readScopedCombatAttribute(target.attributes, target.scoped, type, 'element', hit.element);
   const pen = hit.element >= 1 && hit.element <= 6 ? clamp(readScopedCombatAttribute(source.attributes, source.scoped, 22 + hit.element, 'damage', hit.damageType), 6, true) : 0;
   const additional = hit.additionalAttribute ? (hit.additionalFromAttacker ? from(hit.additionalAttribute) : to(hit.additionalAttribute)) * hit.additionalRatio : 0;
-  const result = calculateCombatDamage({
+  const factors:CombatDamageInput = {
     scalingValue: from(hit.scalingAttribute), skillPercentRaw: hit.percentRaw, skillFlat: hit.flat, additionalFlat: additional,
     skillIntensity: 1 + from(85), perkIntensity: hit.perkIntensity * (definition.levelTypeData === 1 && definition.PerkIntensity?.length ? from(48) : 1),
     slotDamage: clamp(sourceScoped(category.damage), 1, true), elementDamage: from(16 + hit.element), generalDamage: from(49), damagePlus: from(50),
@@ -58,7 +58,8 @@ export function calculateResolvedCombatHit(definition: CombatHitDefinition, cont
     noElement: hit.element === 0,
     slotTaken: clamp(targetScoped(category.taken), 2, false), elementTaken: to(34 + hit.element), generalTaken: to(53),
     toughnessMultiplier: to(86), environmentMultiplier: to(96), damagePlusTaken: to(54), finalDamage: from(51), finalDamagePlus: from(52),
-  }, rules.resistance);
+  };
+  const result = calculateCombatDamage(factors, rules.resistance);
   const critChance=Math.min(1,Math.max(0,Math.max(0,from(6)+clamp(sourceScoped(category.crit),3,true))-Math.max(0,to(7))));
-  return { ...result, hit,critChance };
+  return { ...result, hit,critChance,factors };
 }

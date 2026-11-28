@@ -15,6 +15,7 @@ export class HousingPreview {
   private expression = 1;
   private motion?: HousingMotion;
   private motionEnabled = true;
+  private clip='';
 
   constructor(private readonly host: HTMLElement, id: string, onError: () => void) {
     const canvas = this.renderer.domElement;
@@ -47,6 +48,7 @@ export class HousingPreview {
       model.position.sub(center);
       this.scene.add(model);
       this.motion = new HousingMotion(model, this.draw, this.motionEnabled);
+      if(this.clip)this.motion.play(this.clip);
       const distance = radius / Math.sin(THREE.MathUtils.degToRad(20));
       this.camera.position.copy(new THREE.Vector3(-1, .7, 1.4).normalize().multiplyScalar(distance));
       this.camera.near = radius / 100;
@@ -73,6 +75,8 @@ export class HousingPreview {
     this.motionEnabled = enabled;
     this.motion?.setEnabled(enabled);
   }
+
+  setClip(name:string):void{this.clip=name;this.motion?.play(name);}
 
   private readonly onWheel = (event: WheelEvent): void => { event.preventDefault(); };
   private readonly onMouseDown = (event: MouseEvent): void => { if (event.button === 1) event.preventDefault(); };

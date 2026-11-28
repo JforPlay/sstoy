@@ -3,6 +3,7 @@ import { createBaseCombatAttributes, type CombatRecordSelection } from './combat
 import { applyCombatAttributeEffect, type ResolvedCombatAttributes } from './combat-effects';
 import { type CombatLevelContext } from './rotation-values';
 import { applyBuildPassives } from './combat-passives';
+import {badgeCombatSkillSlot,COMBAT_SKILL_SLOTS} from './combat-skill-slots';
 
 export interface LiveCombatInput {
   actors: { id: number; level: number; ascension: number; limitBreak: number; potentials: Record<number, number>; skillSlots: Record<number, number>; badgeOffset?: number }[];
@@ -56,7 +57,7 @@ export function prepareLiveCombatBuild(input: LiveCombatInput, tables: CombatBui
         else if (row.AttrType === 37) { if (row.AttrTypeFirstSubtype === 1) mainSpBonus += value; else supportSpBonus += value; }
         else if (row.AttrType === 7) {
           if ((row.AttrTypeFirstSubtype === 2 && index > 0) || (row.AttrTypeFirstSubtype === 3 && index === 0)) continue;
-          const slot = row.AttrTypeFirstSubtype === 1 ? 2 : row.AttrTypeFirstSubtype === 4 ? 5 : 4;
+          const slot = badgeCombatSkillSlot(row.AttrTypeFirstSubtype??0);
           context.skillSlots[slot] = (context.skillSlots[slot] ?? 0) + value;
         } else if (row.AttrType === 99) {
           const pool = tables.potentialPools[actor.id]!;
@@ -68,6 +69,6 @@ export function prepareLiveCombatBuild(input: LiveCombatInput, tables: CombatBui
     return { id: actor.id, context, base, mainSpBonus, supportSpBonus };
   });
   return { actors, notes, badgeOptions: input.badgeOptions.map(options => [...options]), score, rank: rank.Level, duration: 180,
-    assumedActorLevels: input.actors.map(actor => actor.level), assumedSkillLevels: input.actors.map(actor => actor.skillSlots[4] ?? 0),
+    assumedActorLevels: input.actors.map(actor => actor.level), assumedSkillLevels: input.actors.map(actor => actor.skillSlots[COMBAT_SKILL_SLOTS.skill] ?? 0),
     assumedTalentNodes: 'all-unlocked-at-breakthrough' as const };
 }

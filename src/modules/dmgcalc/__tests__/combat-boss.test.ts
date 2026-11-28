@@ -2,12 +2,23 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createRaidBossState, damageRaidBoss, raidAbilityHit, raidBossProfile, raidAbilityMark, initializeRaidAbility } from '../core/combat-boss';
 import { readCombatAttribute } from '../core/combat-attributes';
+import { addCombatBuff, combatBuffCount, type CombatBuffState } from '../core/combat-buffs';
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}.json`, 'utf8'));
 const tables = { levels: read('ScoreBossLevel'), monsters: read('Monster'), adjustments: read('MonsterValueTempleteAdjust'), templates: read('MonsterValueTemplete'),
   contacts: read('MonsterAttributeContact'), modifications: read('MonsterValueTempleteModify'), scoreSwitches: read('ScoreGetSwitch') };
 const rules = read('CombatTimings').rules;
 const emptyBuffs = { add() {}, remove() {}, count() { return 0; } };
 describe('example raid boss profiles', () => {
+  it('caps the Baron mark debuff at five stacks and refreshes its three-second timer', () => {
+    const definition = read('BuffValue')[631027010];
+    expect(definition.Time).toBe(30000);
+    expect(definition.LaminatedNum).toBe(5);
+    let state: CombatBuffState = {};
+    for (let index = 0; index < 8; index++) state = addCombatBuff(state, definition, 'boss', '139', index / 10);
+    expect(combatBuffCount(state, 'boss', 631027010, .7)).toBe(5);
+    expect(combatBuffCount(state, 'boss', 631027010, 3.69)).toBe(5);
+    expect(combatBuffCount(state, 'boss', 631027010, 3.7)).toBe(0);
+  });
   it('uses November conversion and dispatches the two new season mechanics', () => {
     const baron = raidBossProfile(28, tables, rules), beauty = raidBossProfile(29, tables, rules);
     expect(baron.switchRate).toBe(27000);

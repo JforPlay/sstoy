@@ -49,7 +49,7 @@ export function renderCyclePanel(): string {
       ${result ? '<button class="btn btn-secondary" data-action="cycle-download">계산 결과 저장</button>' : ''}
     </div>
     ${!currentTargets.length ? '<p class="dmgcalc-help">이전 시즌 보스로 계산합니다.</p>' : ''}
-    <p class="dmgcalc-help">확장: 기본 90개 조합 · 정밀: 대기 시간을 더 세분화<br>파티에 따라 차지·변신·회피 캔슬을 비교하고 상위 5개를 표시합니다.</p>
+    <p class="dmgcalc-help">확장: 기본 180개 조합 · 정밀: 대기 시간을 더 세분화<br>타격 후 전환·중간 전환과 파티별 차지·변신·회피 캔슬을 비교합니다. 상위 5개를 표시합니다.</p>
     ${ui.busy ? `<progress max="${Math.max(1,ui.total)}" value="${ui.done}" aria-label="사이클 비교 진행률"></progress>` : ''}
     ${ui.error ? `<p role="alert" class="dmgcalc-scope-note">계산 오류: ${escape(ui.error)}</p>` : ''}
     ${candidate && result ? `<div class="dmgcalc-actions" aria-label="사이클 후보">${result.candidates.map((row, index) => `<button class="btn ${index === ui.candidate ? 'btn-primary' : 'btn-secondary'}" data-action="cycle-candidate" data-index="${index}" aria-pressed="${index === ui.candidate}">후보 ${index + 1} · ${number(row.damageScore)}점</button>`).join('')}</div>

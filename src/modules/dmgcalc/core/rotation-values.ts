@@ -10,6 +10,7 @@ export interface CombatLevelContext {
   /** Exclusive level lookup is party-global in CommonHelper. Keep personal
    * selection separate so role guards and per-character branches stay local. */
   partyPotentials?:Record<number,number>;
+  /** Native skillSlotType, not UI order: B/skill=2, D/ultimate=4, normal=5. */
   skillSlots: Record<number, number>;
   concertos: Record<number, number>;
   notes: Record<number, number>;

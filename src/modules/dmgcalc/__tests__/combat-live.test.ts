@@ -123,7 +123,7 @@ describe('live calculator input, not a fixed fixture', () => {
     live.badgeOptions[4]![0] = skillRow.Id;
     live.badgeOptions[5]![0] = potentialRow.Id;
     const updated = prepareLiveCombatBuild(live, tables);
-    expect(updated.actors[1]!.context.skillSlots[4]).toBe(8 + Number(skillRow.Value));
+    expect(updated.actors[1]!.context.skillSlots[2]).toBe(8 + Number(skillRow.Value));
     expect(updated.actors[1]!.context.potentials[511526]).toBe(7);
     expect(updated.actors[0]!.context.potentials[511526]).toBeUndefined();
   });

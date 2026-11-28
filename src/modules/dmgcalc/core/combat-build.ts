@@ -22,7 +22,7 @@ export interface CombatBuildTables extends CombatBaseTables {
   ranks: Record<number, { MinGrade?: number; Level: number; AttrBaseGroupId: number }>;
   effects: Record<number, ValueMetadata>;
   effectValues: Record<number, CombatEffectValue>;
-  talentGroups: Record<number, { Id: number; CharId: number; Background: number }>;
+  talentGroups: Record<number, { Id: number; CharId: number; Background: number; PreGroup?:number }>;
   talents: Record<number, { GroupId: number; Type: number; [key: string]: unknown }>;
 }
 /** Build setup is independent of the battle search. Explicit defaults are

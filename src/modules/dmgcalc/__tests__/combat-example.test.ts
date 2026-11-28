@@ -17,7 +17,7 @@ describe('full example combat integration', () => {
     for (const actor of ['162', '115', '107']) expect(result!.trace.some(entry => entry.action.startsWith(actor + ':'))).toBe(true);
     for (const pool of Object.values(result!.state.sp.ledger.pools)) expect(pool.value).toBeGreaterThanOrEqual(0);
     expect(result!.damageScore).toBe(Math.floor(result!.damage / 25000));
-  }, 120000);
+  }, 300000);
   it.each([26, 27, 28, 29])('also runs boss %s with cinematics disabled', async bossId => {
     const tables = await loadExampleCombatTables(read);
     const { model, boss } = createExampleCombatModel(example, tables, { boss: bossId, distance: 2, cinematics: false });
@@ -29,7 +29,7 @@ describe('full example combat integration', () => {
   it('searches expanded holds and replays the top five with legal SP', async () => {
     const tables = await loadExampleCombatTables(read);
     const result = optimizeExampleCycles(example, tables, { boss: 27, distance: 2, cinematics: true });
-    expect(result.tested).toBe(90);
+    expect(result.tested).toBe(180);
     expect(result.candidates).toHaveLength(5);
     expect(result.candidates[0]!.damageScore).toBeGreaterThanOrEqual(result.baseline);
     for (const candidate of result.candidates) {

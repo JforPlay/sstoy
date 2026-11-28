@@ -1,0 +1,14 @@
+import type {CombatRuntimeState} from './combat-runtime';
+
+/** Residency survives gaps between resident attacks. A motion is only a cast,
+ * not an actor-enter/leave signal. Adapter-owned residency is authoritative. */
+export function combatActorResident(state:CombatRuntimeState,actor:string,main:string,time:number):boolean{
+  if(actor===main)return true;
+  if(actor==='115'&&state.hotaru?.onField)return true;
+  const script=state.supportScripts?.[actor];
+  return script?.resident===true||script?.onField===true
+    ||typeof script?.residentUntil==='number'&&script.residentUntil>time;
+}
+export function combatActorPresent(state:CombatRuntimeState,actor:string,main:string,time:number):boolean{
+  return combatActorResident(state,actor,main,time)||Boolean(state.motions[actor]);
+}

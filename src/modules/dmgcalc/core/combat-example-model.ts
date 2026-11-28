@@ -1,4 +1,6 @@
 import { prepareCombatBuild, type CombatBuildExample, type CombatBuildTables } from './combat-build';
+import {combatActorPresent,combatActorResident} from './combat-presence';
+import {combatSkillSlotFromFlags} from './combat-skill-slots';
 import { createCombatRuntime, type CombatAction, type CombatRuntimeState, type CombatRuntimeApi, type RuntimeEvent, type CombatScenario } from './combat-runtime';
 import { compileCombo, chainCombatCombos, type CombatTimeline, type CombatTimelineEvent, type CompiledCombo } from './combat-timeline';
 import { createSeinaRules, type SeinaScriptApi } from './combat-seina';
@@ -55,7 +57,7 @@ export interface ExampleCombatTables extends CombatBuildTables {
   timings: { rules: Record<string, number>; characters: CharacterTimings[] };
   bossTables: Record<string, any>;
 }
-export interface ExampleCombatOptions { boss: number; distance: number; cinematics: boolean; actorLevels?: number[]; skillLevels?: number[]; randomSeed?: number; searchDepth?:'standard'|'deep' }
+export interface ExampleCombatOptions { boss: number; distance: number; cinematics: boolean; actorLevels?: number[]; skillLevels?: number[]; randomSeed?: number; searchDepth?:'standard'|'deep'; diagnostics?:boolean }
 export function createExampleCombatModel(example: CombatBuildExample, tables: ExampleCombatTables, options: ExampleCombatOptions) {
   const build = prepareCombatBuild(example, tables, options.actorLevels, options.skillLevels);
   const seinaMain=build.actors[0]?.id===162;
@@ -376,7 +378,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
   function recordConditions(state:CombatRuntimeState,actor:string,event?:DiscEvent):CombatConditionContext{
     const buffs=(owner:string)=>Object.values(state.buffs).filter(buff=>buff.owner===owner&&(buff.expires===null||buff.expires>time(state))).map(buff=>({id:buff.id,group:Number((tables.buffDefinitions[buff.id] as any)?.GroupId??0),stacks:buff.stacks,
       tags:Object.entries(tables.buffDefinitions[buff.id]??{}).filter(([key])=>key.startsWith('BuffTag')).map(([,value])=>Number(value))}));
-    const actors:ConditionActor[]=party.map(id=>({id,player:true,main:id===main,hp:1,hpFraction:1,element:tables.characters[Number(id)]!.EET??0,job:tables.characters[Number(id)]!.Class??0,faction:0,active:id===main||Boolean(state.motions[id]),broken:false,spPercent:0,buffs:buffs(id)}));
+    const actors:ConditionActor[]=party.map(id=>({id,player:true,main:id===main,hp:1,hpFraction:1,element:tables.characters[Number(id)]!.EET??0,job:tables.characters[Number(id)]!.Class??0,faction:0,active:combatActorPresent(state,id,main,time(state)),broken:false,spPercent:0,buffs:buffs(id)}));
     actors.push({id:'boss',player:false,main:false,hp:state.boss?.hp??1,hpFraction:state.boss?state.boss.hp/state.boss.maxHp:1,element:0,job:0,faction:0,active:true,broken:Boolean(state.boss&&state.boss.brokenUntil>time(state)),spPercent:0,buffs:buffs('boss'),monsterEpic:2});
     const summons=Object.entries(state.summons??{}).filter(([,s])=>s.alive).map(([id,s])=>({actor:id,owner:s.owner,friendly:true}));
     for(const summon of summons){const owner=actors.find(a=>a.id===summon.owner)!;actors.push({...owner,id:summon.actor,player:false,main:false,buffs:buffs(summon.actor)});}
@@ -523,8 +525,11 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       }
     }
     const bossInArea=!geometry || geometry.contains({x:options.distance,z:0},0);
-    for (const impact of plan.impacts.filter(impact=>(!geometry||geometry.contains({x:options.distance,z:0},impact.time))
-      &&(!landing||landing.contains({x:options.distance,z:0},impact.time)))) schedule({ kind: 'impact', actor, snapshot: impact.snapshot ? snapshot : undefined,
+    for (const impact of plan.impacts.filter(impact=>{
+      const contact=(!geometry||geometry.contains({x:options.distance,z:0},impact.time))&&(!landing||landing.contains({x:options.distance,z:0},impact.time));
+      if(options.diagnostics){const key=`diagnostic:${contact?'contact':'miss'}:${actor}:${name}`;state.script[key]=Number(state.script[key]??0)+1;}
+      return contact;
+    })) schedule({ kind: 'impact', actor, snapshot: impact.snapshot ? snapshot : undefined,
       hitId: impact.hitId, scalingActor:areaOptions.scalingActor, feature: impact.feature, featureFlags: impact.featureFlags, additionalAttributes:[...(areaOptions.additionalAttributes??[]),...projectileAttributes], data: { weapon: name,
         ...(areaOptions.entity===undefined?{}:{minionEntity:areaOptions.entity}),
         ...(impact.sharedImmunity?{immunityGroup:impact.sharedImmunity.group,immunityDuration:impact.sharedImmunity.duration}:{}) } }, impact.time);
@@ -848,7 +853,8 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
           state.buffs[key]={...buff,expires:buff.expires+seconds};
       },
       bossBroken:()=>state.boss!.brokenUntil>time(state),
-      actorActive:id=>id===main||(id===hotaruId?Boolean(state.hotaru?.onField):Boolean(state.motions[id])),
+      actorActive:id=>combatActorPresent(state,id,main,time(state)),
+      actorResident:id=>combatActorResident(state,id,main,time(state)),
       buffLimit:id=>getCombatValue(id,tables.buffDefinitions,tables.buffValues,contexts[actor]!).LaminatedNum!,
       directSp:(target,amount)=>api.directSp(target,amount),
       removeStacks:(owner,id,count)=>{state.buffs=removeCombatBuff(state.buffs,owner,id,count,time(state));},
@@ -900,7 +906,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       const character = tables.characters[Number(id)]!, pool = state.sp.ledger.pools[id]!;
       return {id,player:true,main:id===main,hp:readCombatAttribute(attributes(state,id).attributes,3,tables.attributeLimits),hpFraction:1,
         element:character.EET ?? 0,job:character.Class ?? 0,faction:character.Faction ?? 0,broken:false,
-        active:id===main || (id===hotaruId ? Boolean(state.hotaru?.onField) : Boolean(state.motions[id])),
+        active:combatActorPresent(state,id,main,time(state)),
         spPercent:pool.capacity ? pool.value/pool.capacity*100 : 0,buffs:buffs(id),shield:combatShieldTotal(state.shields ?? {},id,time(state))};
     });
     actors.push({id:'boss',player:false,main:false,hp:state.boss!.hp,hpFraction:state.boss!.hp/state.boss!.maxHp,
@@ -1061,6 +1067,18 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
     for(const extra of nativeBefore.once.filter(extra=>extra.target))target=addOnceCombatAttributes(target,getCombatValue(extra.id,tables.onceDefinitions,tables.onceValues,contexts[extra.source]!),extra.count);
     for(const extra of nativeBefore.attributes.filter(extra=>extra.target==='boss'))target=applyCombatAttributeEffect(target,getCombatValue(extra.id,tables.effects,tables.effectValues,contexts[event.actor]!));
     const result = calculateResolvedCombatHit(definition, hitContext, source, target, calculation);
+    if(options.diagnostics){
+      const prefix=`diagnostic:hit:${event.actor}:${hit.damageType}`;
+      const firstKey=`diagnostic:first:${event.actor}:${definition.Id}`;
+      if(state.script[firstKey]===undefined)state.script[firstKey]=JSON.stringify({time:time(state),source:Object.fromEntries([1,6,8,17,57,85].map(id=>[id,readCombatAttribute(source.attributes,id,tables.attributeLimits)])),target:Object.fromEntries([2,35,53,61,86,96].map(id=>[id,readCombatAttribute(target.attributes,id,tables.attributeLimits,false)])),onceAttributes,percent:hit.percentRaw,base:result.base,crit:result.crit,average:result.average});
+      for(const [key,value] of Object.entries({count:1,critChance:result.critChance,base:result.base,critical:result.crit,average:result.average}))
+        state.script[`${prefix}:${key}`]=Number(state.script[`${prefix}:${key}`]??0)+value;
+      const hitPrefix=`diagnostic:factors:${event.actor}:${definition.Id}`;
+      for(const [key,value] of Object.entries({count:1,...result.factors}))if(typeof value==='number')state.script[`${hitPrefix}:${key}`]=Number(state.script[`${hitPrefix}:${key}`]??0)+value;
+      for(const [label,entry] of Object.entries({attack:source.attributes[1],waterTaken:target.attributes[35]}))
+        for(const channel of ['origin','base','percent','absolute'] as const)
+          state.script[`${hitPrefix}:${label}.${channel}`]=Number(state.script[`${hitPrefix}:${label}.${channel}`]??0)+(entry?.[channel]??0);
+    }
     // The native crit event occurs after GetBothAllInfo, before RealDamage /
     // ReceiveDamage. Keep this hit's captured attributes, but update resources
     // and buffs before damage-post listeners see the hit.
@@ -1310,7 +1328,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
         state.supportScripts![actor]=listener.partySkillChargeConsumed(state.supportScripts![actor]!,supportApi(state,api,actor),action.actor);
     },
     onCast(state, action, api) {
-      recordEvent(state,api,{kind:'cast',actor:action.actor,slot:action.id.includes('ultimate')?4:action.flag===4?2:action.flag===2?5:1});
+      recordEvent(state,api,{kind:'cast',actor:action.actor,slot:combatSkillSlotFromFlags(action.flag)});
       const ultimate = action.id.includes('ultimate');
       if (ultimate && hasTilia && action.actor === main) tilia.onMainUltimate(tiliaApi(state, api));
       if(ultimate && action.actor===main) proc(state,'main-ultimate',action.actor);
@@ -1348,7 +1366,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       else if (action.id === '108:skill') state.kasimira = kasimira.cast(state.kasimira!, kasimiraApi(state, api));
     },
     onActionEnd(state, action, interrupted, api) {
-      recordEvent(state,api,{kind:'end',actor:action.actor,slot:action.id.includes('ultimate')?4:action.flag===4?2:5,spCapacity:state.sp.ledger.pools[action.actor]?.capacity});
+      recordEvent(state,api,{kind:'end',actor:action.actor,slot:combatSkillSlotFromFlags(action.flag),spCapacity:state.sp.ledger.pools[action.actor]?.capacity});
       const adapter=supportAdapters[action.actor];
       if(adapter?.end) state.supportScripts![action.actor]=adapter.end(state.supportScripts![action.actor]!,supportApi(state,api,action.actor),action.id.slice(action.actor.length+1),interrupted);
       if (action.id === '115:skill') hotaru.onEntryEnd(hotaruApi(state, api));
@@ -1513,8 +1531,8 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
               state.records=records.triggerLightMark(state.records!,buffApi(state),event.actor,event.actor==='162');
               if(hasTilia)state.tilia=tilia.lightMarkTriggered(state.tilia!,tiliaApi(state,api));
               if(hasHotaru)hotaru.onLightMarkTriggered(hotaruApi(state,api));
-              if(event.actor===main)raidAbilityMark(boss,main,buffApi(state));
             }
+            if(event.actor===main)raidAbilityMark(boss,main,buffApi(state));
             proc(state,`${name}-mark-triggered`,event.actor,tags);
             proc(state,`player-${name}-mark-triggered`,event.actor,tags);
             proc(state,`own-${name}-mark`,event.actor,tags,event.actor);

@@ -15,6 +15,16 @@ const make = () => {
   return { rules, buffs };
 };
 describe('original main record scripts', () => {
+  it('requires a light main as well as a light attacker to collect summer refraction', () => {
+    for(const mainLight of [false,true])for(const attackerLight of [false,true]){
+      const rules=createRecordRules({summer:0,waves:0,star:0,flash:0,sky:0,dance:0,tomorrow:0,footsteps:0,sunlight:1},
+        [{id:'main',light:mainLight,job:'dealer'},{id:'support',light:attackerLight,job:'support'}],'main');
+      const added:number[]=[];
+      const buffs={add(_owner:string,id:number){added.push(id);},remove(){},count(){return 0;}};
+      rules.hit(rules.initial(buffs),buffs,'support','boss',2,2);
+      expect(added.includes(4039200),`main ${mainLight}, attacker ${attackerLight}`).toBe(mainLight&&attackerLight);
+    }
+  });
   it('gains one wish from each of main trigger, balance application and support application, only once each', () => {
     const { rules, buffs } = make();
     let state = rules.initial(buffs);

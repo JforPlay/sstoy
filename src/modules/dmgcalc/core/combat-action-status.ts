@@ -5,6 +5,13 @@ import type {CombatTimelineEvent} from './combat-timeline';
 // too; keep those separate rather than claiming that a callback was a hit.
 export const isAttackEvent=(event:CombatTimelineEvent)=>[1,2,5].includes(event.type);
 export const isActionEffectEvent=(event:CombatTimelineEvent)=>[0,1,2,3,5,7].includes(event.type);
+/** Only unreleased, animation-bound attacks are lost to an interruption.
+ * Independent projectiles/areas have no matching motion token. */
+export function attackReleasePending(state:CombatRuntimeState,actor:string):boolean{
+  const motion=state.motions[actor];
+  return Boolean(motion&&state.queue.some(event=>event.actor===actor&&event.token===motion.token
+    &&event.kind==='combo'&&event.tick>=state.tick&&event.comboEvent&&isAttackEvent(event.comboEvent)));
+}
 export function normalAttackPending(state:CombatRuntimeState,actor:string,fps=60):boolean{
   const motion=state.motions[actor];
   if(!motion||motion.flag!==2)return false;

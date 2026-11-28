@@ -47,4 +47,13 @@ describe('housing idle playback', () => {
     expect(second.position.x).toBe(0);
     a.dispose(); b.dispose();
   });
+  it('switches between original idle and walk clips without a second frame loop',()=>{
+    const root=new Group();root.animations=[new AnimationClip('SDact_1_Idle_01',1,[new VectorKeyframeTrack('.position',[0,1],[0,0,0,0,0,0])]),
+      new AnimationClip('SDact_1_Walk_01',1,[new VectorKeyframeTrack('.position',[0,1],[0,0,0,1,0,0])])];
+    let walking=false;const advance=vi.fn(()=>walking?'walk' as const:'idle' as const);
+    const motion=new HousingMotion(root,vi.fn(),true,advance);step(100);step(150);expect(root.position.x).toBe(0);
+    walking=true;for(let t=200;t<=600;t+=50)step(t);expect(root.position.x).toBeGreaterThan(.2);expect(frames.size).toBe(1);
+    walking=false;for(let t=650;t<=1000;t+=50)step(t);expect(root.position.x).toBeCloseTo(0);
+    motion.setEnabled(false);const calls=advance.mock.calls.length;step(1100);expect(advance).toHaveBeenCalledTimes(calls);motion.dispose();
+  });
 });

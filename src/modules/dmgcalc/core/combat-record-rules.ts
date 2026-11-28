@@ -65,7 +65,7 @@ export function createRecordRules(config: RecordRuleConfig, actors: RecordRuleAc
     hit(state: RecordRuleState, buffs: RecordRuleBuffs, actor: string, target: string, damageType: number, skillSlot: number): RecordRuleState {
       const result = { ...state };
       const spec = actors.find(item => item.id === actor)!;
-      if (config.sunlight && spec.light && damageType === 2) buffs.add(main, 4039200, actor);
+      if (config.sunlight && spec.light && light.some(actor=>actor.id===main) && damageType === 2) buffs.add(main, 4039200, actor);
       // The native script checks slot B and increments BEFORE `<= 30`; it
       // triggers on the 31st qualifying hit and pauses counting during its buff.
       if (config.footsteps && actor === main && spec.light && skillSlot === 2 && !buffs.count(main, 4038200 + config.footsteps)) {

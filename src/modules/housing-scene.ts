@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadHousingModel as loadModel, cloneHousingModel } from './housing-models';
 import { HousingMotion } from './housing-motion';
+import { HousingWander } from './housing-wander';
+import { HousingGrounding } from './housing-grounding';
 import { footprint, furnitureKind } from './housing-layout';
 import { setCharacterExpression } from './housing-expression';
 import type { Furniture, Placement, RoomSize } from './housing-layout';
@@ -19,8 +21,13 @@ export class HousingScene {
   private readonly environment = new THREE.Group();
   private readonly character = new THREE.Group();
   private motion?: HousingMotion;
+  private wander?:HousingWander;
+  private characterKey='';
+  private characterRevision=0;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
+  private readonly groundRay=new THREE.Raycaster();
+  private readonly groundDirection=new THREE.Vector3(0,-1,0);
   private readonly observer: ResizeObserver;
   private grid?: THREE.GridHelper;
   private selection?: THREE.BoxHelper;
@@ -106,26 +113,41 @@ export class HousingScene {
   update(state: SceneState): void {
     this.state = state;
     const revision = ++this.revision;
-    this.motion?.dispose(); this.motion = undefined;
-    this.character.clear();
-    if (state.character) {
+    const characterKey=state.character?`${state.character}:${state.indoor}:${state.size.L}:${state.size.W}`:'';
+    if(characterKey!==this.characterKey){
+      this.characterKey=characterKey;const characterRevision=++this.characterRevision;
+      this.motion?.dispose();this.motion=undefined;this.character.clear();this.wander=undefined;
+      if(state.character){
+      const wander=this.wander=new HousingWander();wander.setLayout(state.size,state.placements,state.furniture);
       void loadModel(state.character).then(source => {
-        if (this.disposed || revision !== this.revision) return;
+        if (this.disposed || characterRevision !== this.characterRevision) return;
         const model = cloneHousingModel(source);
         setCharacterExpression(model, this.state?.expression || 1);
         this.prepare(model);
         const bounds = new THREE.Box3().setFromObject(model);
         const center = bounds.getCenter(new THREE.Vector3());
         // Keep the original SD proportions and place the soles on the room floor.
-        model.position.set(-state.size.L / 2 - center.x, -bounds.min.y + .02, state.size.W / 2 - center.z);
-        this.character.add(model);
-        this.motion = new HousingMotion(model, this.draw, this.state?.motion !== false);
+        model.position.set(-center.x,-bounds.min.y+.02,-center.z);
+        const wrapper=new THREE.Group();wrapper.add(model);this.character.add(wrapper);
+        const grounding=new HousingGrounding(model);
+        const place=()=>{wrapper.visible=Boolean(wander.position);if(wander.position)wrapper.position.set(-wander.position.x,0,wander.position.y);wrapper.rotation.y=wander.heading;};
+        place();
+        this.motion = new HousingMotion(model,this.draw,this.state?.motion!==false,delta=>{
+          const walking=!this.drag&&wander.update(delta);place();return walking?'walk':'idle';
+        },()=>grounding.settle(this.groundHeight(wrapper.position.x,wrapper.position.z)+.015));
         this.draw();
       }).catch(error => {
-        if (this.disposed || revision !== this.revision) return;
+        if (this.disposed || characterRevision !== this.characterRevision) return;
         console.error('[Housing] Character load failed:', error);
         this.callbacks.error(state.character!);
       });
+      }
+    }else{
+      this.wander?.setLayout(state.size,state.placements,state.furniture);
+      const wrapper=this.character.children[0],position=this.wander?.position;
+      if(wrapper){wrapper.visible=Boolean(position);if(position)wrapper.position.set(-position.x,0,position.y);}
+      setCharacterExpression(this.character,state.expression||1);
+      this.motion?.setEnabled(state.motion!==false);
     }
     const sceneId = state.indoor ? 'indoor' : 'outdoor';
     if (this.environmentId !== sceneId) {
@@ -170,6 +192,7 @@ export class HousingScene {
         this.prepare(model);
         const wrapper = new THREE.Group();
         wrapper.add(model);
+        wrapper.userData.housingGround=entry.id===state.floor;
         if (entry.placement) {
           const p = entry.placement, f = state.furniture[p.furnitureId]!;
           const kind = furnitureKind(f);
@@ -211,6 +234,15 @@ export class HousingScene {
   setMotion(enabled: boolean): void {
     if (this.state) this.state.motion = enabled;
     this.motion?.setEnabled(enabled);
+  }
+
+  private groundHeight(x:number,z:number):number{
+    const surfaces:THREE.Object3D[]=[];
+    this.environment.traverse(node=>{if(node instanceof THREE.Mesh&&node.name.includes('Terrain01'))surfaces.push(node);});
+    for(const object of this.objects.children)if(object.userData.housingGround)surfaces.push(object);
+    this.scene.updateMatrixWorld(true);
+    this.groundRay.set(new THREE.Vector3(x,20,z),this.groundDirection);
+    return this.groundRay.intersectObjects(surfaces,true)[0]?.point.y??0;
   }
 
   private prepare(object: THREE.Object3D): void {
@@ -284,7 +316,7 @@ export class HousingScene {
   };
 
   dispose(): void {
-    this.disposed = true; ++this.revision;
+    this.disposed = true; ++this.revision; ++this.characterRevision;
     this.motion?.dispose();
     this.observer.disconnect(); this.controls.dispose();
     const canvas = this.renderer.domElement;

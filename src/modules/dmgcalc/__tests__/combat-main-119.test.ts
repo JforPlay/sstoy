@@ -19,7 +19,7 @@ describe('나노하 메인 원본 실행',()=>{
     const live={actors:[119,157,142].map(id=>({id,level:90,ascension:8,limitBreak:0,potentials:{},skillSlots:{1:8,2:8,4:8,5:8}})),
       records:fixture.records,notes:{},badgeOptions:Array.from({length:9},()=>[0,0,0,0])};
     const result=optimizeExampleCycles({...fixture,durationSeconds:3,live},tables,{boss:29,distance:2,cinematics:false});
-    expect(result.tested).toBe(450);
+    expect(result.tested).toBe(900);
     expect(result.candidates.length).toBeGreaterThan(0);
     expect(result.candidates[0]!.damageScore).toBeGreaterThanOrEqual(result.baseline);
     expect(result.candidates.every(candidate=>Number.isFinite(candidate.damage))).toBe(true);

@@ -16,7 +16,7 @@ const residentTick=(c:DiscContext,element:number,job:number,period:number,callba
   if(c.event.kind!=='tick')return;
   for(const actor of c.api.actorsByElement(element)){
     if(c.api.actorInfo(actor).job!==job)continue;
-    const key=`resident:${actor}`,active=c.api.actorActive?.(actor)??actor===c.main;
+    const key=`resident:${actor}`,active=c.api.actorResident?.(actor)??c.api.actorActive?.(actor)??actor===c.main;
     if(!active){c.set(key,0);continue;}
     const next=c.get(key);if(!next){c.set(key,c.api.time+period);continue;}
     if(c.api.time+1e-8>=next){callback(actor);c.set(key,next+period);}

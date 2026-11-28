@@ -1,4 +1,4 @@
-"""Preserve Unity SD skinning and its original generic idle clip in a GLB."""
+"""Preserve Unity SD skinning and character motion clips in a GLB."""
 import bisect
 import json
 import math
@@ -30,12 +30,13 @@ def sample_curve(keys, time):
     return ((a * delta + b) * delta + c) * delta + d
 
 
-def add_idle_animation(blob, converter, skin_nodes, animation_path, skin):
+def add_character_animations(blob, converter, skin_nodes, animation_path, skin):
     if animation_path is None:
         return blob, None
     env = UnityPy.load(str(animation_path))
-    clip = next((o.read_typetree() for o in env.objects if o.type.name == 'AnimationClip' and '_Idle_' in o.read().m_Name), None)
-    if clip is None:
+    clips = [o.read_typetree() for o in env.objects if o.type.name == 'AnimationClip' and o.read().m_Name.startswith('SDact_')]
+    clips.sort(key=lambda c: ('_Idle_' not in c['m_Name'], c['m_Name']))
+    if not clips:
         return blob, None
     json_size = struct.unpack_from('<I', blob, 12)[0]
     doc = json.loads(blob[20:20 + json_size])
@@ -103,6 +104,28 @@ def add_idle_animation(blob, converter, skin_nodes, animation_path, skin):
         weights /= weights.sum(axis=1)[:, None]
         attributes['JOINTS_0'] = accessor(indices, 5123, 'VEC4')
         attributes['WEIGHTS_0'] = accessor(weights, 5126, 'VEC4')
+    def convert_clip(clip):
+        try:
+            return append_animation(doc, clip, paths, bone_ids, accessor, skin)
+        except Exception as error:
+            raise ValueError(f'Cannot convert {skin}/{clip["m_Name"]}: {error}') from error
+
+    converted = [convert_clip(clip) for clip in clips]
+    animations = [animation for animation in converted if animation is not None]
+    if not any('_Walk_' in animation['name'] for animation in animations):
+        raise ValueError(f'Missing original walking motion: {skin}')
+    doc['buffers'][0]['byteLength'] = len(binary)
+    json_bytes = json.dumps(doc, separators=(',', ':')).encode()
+    json_bytes += b' ' * (-len(json_bytes) % 4)
+    binary += b'\0' * (-len(binary) % 4)
+    result = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(json_bytes) + 8 + len(binary))
+    result += struct.pack('<I4s', len(json_bytes), b'JSON') + json_bytes
+    result += struct.pack('<I4s', len(binary), b'BIN\0') + binary
+    return result, dict(**animations[0], clips=animations,
+                        excludedPropClips=[clip['m_Name'] for clip, animation in zip(clips, converted) if animation is None])
+
+
+def append_animation(doc, clip, paths, bone_ids, accessor, skin):
     data = clip['m_MuscleClip']['m_Clip']['data']
     streamed = stream_curves(data['m_StreamedClip'])
     dense = data['m_DenseClip']
@@ -128,10 +151,14 @@ def add_idle_animation(blob, converter, skin_nodes, animation_path, skin):
     unused_paths = set()
     for binding in clip['m_ClipBindingConstant']['genericBindings']:
         attribute = binding['attribute']
-        width = 4 if attribute == 2 else 3 if attribute in (1, 3, 4) else 1
+        width = (4 if attribute == 2 else 3 if attribute in (1, 3, 4) else 1) if binding['typeID'] == 4 else 1
         bone_key = paths.get(binding['path'])
         if binding['typeID'] != 4 or attribute not in (1, 2, 3):
-            raise ValueError(f'Unsupported idle animation binding: {binding}')
+            # Camera/effect properties are not skeletal character motion.
+            # Keep their curve offsets without binding them to an unrelated bone.
+            unused_paths.add(binding['path'])
+            curve += width
+            continue
         if bone_key is None:
             # Clips can include slots present only in the actor/effect prefab.
             # No mesh in this exported model is bound to these absent nodes.
@@ -152,14 +179,11 @@ def add_idle_animation(blob, converter, skin_nodes, animation_path, skin):
         animation['samplers'].append(dict(input=time_accessor, output=output, interpolation='LINEAR'))
         curve += width
         mapped += 1
-    doc['animations'] = [animation]
-    if mapped < len(clip['m_ClipBindingConstant']['genericBindings']) * .8:
-        raise ValueError(f'Too few mapped idle tracks: {skin}/{mapped}')
-    doc['buffers'][0]['byteLength'] = len(binary)
-    json_bytes = json.dumps(doc, separators=(',', ':')).encode()
-    json_bytes += b' ' * (-len(json_bytes) % 4)
-    binary += b'\0' * (-len(binary) % 4)
-    result = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(json_bytes) + 8 + len(binary))
-    result += struct.pack('<I4s', len(json_bytes), b'JSON') + json_bytes
-    result += struct.pack('<I4s', len(binary), b'BIN\0') + binary
-    return result, dict(name=clip['m_Name'], duration=duration, channels=mapped, unusedPaths=sorted(unused_paths))
+    if mapped == 0:
+        return None  # Separate accessory rig, e.g. Show_01_FengChe.
+    # Showcase clips also animate props/effect rigs absent from the SD prefab.
+    # Their absent channels are recorded, not included in the skeleton ratio.
+    if mapped < 3:
+        raise ValueError(f'Too few mapped motion tracks: {skin}/{clip["m_Name"]}/{mapped}')
+    doc.setdefault('animations', []).append(animation)
+    return dict(name=clip['m_Name'], duration=duration, channels=mapped, unusedPaths=sorted(unused_paths))

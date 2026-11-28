@@ -9,7 +9,7 @@ import { withNormalDodgeCancel } from './combat-normal-cancel';
 import {MAX_SEARCH_WORKERS} from './combat-search-limits';
 import {normalAttackPending} from './combat-action-status';
 
-export interface CyclePolicy { hotaruHold: number; tiliaHold: number; ultimateHold: number; mainHold: number; supportsFirst: boolean; longSkillHold?:boolean;transform?:'tank'|'cannon'; normalCancelEvery?: number }
+export interface CyclePolicy { hotaruHold: number; tiliaHold: number; ultimateHold: number; mainHold: number; supportsFirst: boolean; longSkillHold?:boolean;transform?:'tank'|'cannon'; normalCancelEvery?: number;completeAttackEvents?:boolean }
 export interface CycleCast { time: number; action: string; sp: number; requiredSp: number }
 export interface CycleCandidate {
   name: string; policy: CyclePolicy; damage: number; damageScore: number; improvement: number;
@@ -26,7 +26,7 @@ export interface CycleSearchResult {
 }
 
 export function makeCyclePolicy(config: CyclePolicy, main: string, supports: string[]): CombatPolicy<CombatRuntimeState> {
-  return { name: `지원 대기 ${config.hotaruHold}/${config.tiliaHold}초 · 궁 대기 ${config.ultimateHold}초 · 메인 대기 ${config.mainHold}초${config.longSkillHold?' · 길게 유지':''}${config.transform?` · ${config.transform==='tank'?'탱크':'기관포'} 변신`:''}${config.normalCancelEvery?` · 평타 ${config.normalCancelEvery}동작 후 회피 캔슬`:''}`,
+  return { name: `지원 대기 ${config.hotaruHold}/${config.tiliaHold}초 · 궁 대기 ${config.ultimateHold}초 · 메인 대기 ${config.mainHold}초${config.completeAttackEvents?' · 타격 후 전환':''}${config.longSkillHold?' · 길게 유지':''}${config.transform?` · ${config.transform==='tank'?'탱크':'기관포'} 변신`:''}${config.normalCancelEvery?` · 평타 ${config.normalCancelEvery}동작 후 회피 캔슬`:''}`,
     choose(state, legal, time) {
       const mainReady = legal.some(id=>id.startsWith(`${main}:skill`))?0:Math.max(0, (state.ready[`${main}:skill`] ?? 0) / 60 - time);
       const nearEnd = time > 172;
@@ -93,9 +93,12 @@ export function optimizeExampleCycles(example: CombatBuildExample, tables: Examp
     for (const config of [...configurations]) for (const every of [1, 2, 3, 4])
       configurations.push({ ...config, normalCancelEvery: every });
   }
+  // Compare committing outstanding releases against legal early cancels for
+  // every party. Never add character-specific hit counts or damage multipliers.
+  for(const config of [...configurations])configurations.push({...config,completeAttackEvents:true});
   const results: { config: CyclePolicy; index:number; result: ReturnType<typeof evaluateCombatPolicies<CombatRuntimeState>>[number] }[] = [];
   const modelFor = (config: CyclePolicy,recordActions=false) => createCombatRuntime({...(
-    config.normalCancelEvery?withNormalDodgeCancel(profile.scenario, config.normalCancelEvery):profile.scenario),recordActions});
+    config.normalCancelEvery?withNormalDodgeCancel(profile.scenario, config.normalCancelEvery):profile.scenario),recordActions,completeAttackEvents:config.completeAttackEvents});
   const assigned=configurations.map((config,index)=>({config,index})).filter(row=>row.index%partition.count===partition.index);
   progress?.(0,assigned.length);
   for (const [completed,{index,config}] of assigned.entries()) {
