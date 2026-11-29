@@ -236,6 +236,7 @@
     "hatedGifts": "嫌がるプレゼント",
     "noSkin": "このキャラはまだアナザーイメージがございません...",
     "imageLabels": {
+      "affinityStory": "好感度ストーリー",
       "cg": "CG",
       "banner": "バナー",
       "face": "フェイス",

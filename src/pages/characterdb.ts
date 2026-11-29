@@ -1169,11 +1169,30 @@ function renderCharacterImageGallery(charId: string): void {
         { suffix: '_Q', label: window.i18n?.t('characterdb.imageLabels.sdq'), className: 'char-img-sd', badgeColor: '#f59e0b' }
     ];
 
-    imageTypes.forEach(imgType => {
-        // Skip CG image if not base type (CG only available for base characters)
-        if (imgType.baseOnly && type !== '01') {
-            return;
+    const galleryImages = imageTypes
+        .filter(imgType => !imgType.baseOnly || type === '01')
+        .map(imgType => ({
+            ...imgType,
+            src: `assets/char/${imgType.baseOnly ? '' : 'head_'}${charIdStr}${type}${imgType.suffix}.png`
+        }));
+    const storyImages = new Set<string>();
+    for (const event of Object.values(dbState.datingEvents)) {
+        if (event.DatingEventParams?.[0] === Number(charIdStr) &&
+            typeof event.CG === 'string' && /^\w+$/.test(event.CG)) {
+            storyImages.add(event.CG);
         }
+    }
+    for (const cg of storyImages) {
+        galleryImages.push({
+            suffix: '',
+            label: window.i18n?.t('characterdb.imageLabels.affinityStory'),
+            className: 'char-img-cg',
+            badgeColor: '#8b5cf6',
+            src: `assets/dating/${cg}.png`
+        });
+    }
+
+    galleryImages.forEach(imgType => {
 
         const imgWrapper = document.createElement('div');
         imgWrapper.className = 'char-img-wrapper-new';
@@ -1186,12 +1205,7 @@ function renderCharacterImageGallery(charId: string): void {
 
         const img = document.createElement('img');
         img.className = `char-img-new ${imgType.className}`;
-        // Use different path format for CG images
-        if (imgType.suffix === '_CG') {
-            img.src = `assets/char/${charIdStr}${type}${imgType.suffix}.png`;
-        } else {
-            img.src = `assets/char/head_${charIdStr}${type}${imgType.suffix}.png`;
-        }
+        img.src = imgType.src;
         img.alt = `${imgType.label}`;
         img.dataset.fullSrc = img.src; // Store for lightbox
         img.onerror = function() {
