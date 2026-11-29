@@ -35,8 +35,5 @@ npm-debug.log*
 # others
 deprecated/
 
-# Full read-only client extraction; reproducible with export-combat-timings.py.
-reports/all-character-combat-timings.json
-reports/AllCharacterCombatTimings.json
-reports/combat-timings.json
-reports/combat-work/
+# Local investigation logs, exports, and verification artifacts.
+/reports/
