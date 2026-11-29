@@ -7,6 +7,17 @@ import type { DmgCalcState } from '../types';
 const t = (key: string) => window.i18n?.t(`dmgcalc.${key}`) || key;
 const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
+function optionCategory(row: BadgeAttribute): number {
+  if (row.AttrType === 7) return 0;
+  if (row.AttrType === 99) return 1;
+  if (decodeBadgeSp(row)) return 2;
+  const key = decodeBadgeAttribute(row)?.key ?? '';
+  if (/^(Atk|Def|Hp)$/.test(key)) return 3;
+  if (/crit/i.test(key)) return 4;
+  if (/^[WFSALD]E[ERPI]$/.test(key)) return 5;
+  return 6;
+}
+
 // Attribute quality, not the badge item's own rarity. In the data 4 is the
 // lowest value and 1 the highest (e.g. crit chance 5 / 6.3 / 7.5 / 15%).
 const BADGE_GRADES: Record<number, string> = { 4: 'green', 3: 'blue', 2: 'gold', 1: 'rainbow' };
@@ -89,10 +100,13 @@ export function openBadgeOptionPicker(slot: number, index: number, select: (id: 
   dialog.setAttribute('aria-labelledby', 'dmgcalc-badge-picker-title');
   dialog.innerHTML = `<div class="modal-header"><h2 id="dmgcalc-badge-picker-title">${t('badgeOption')}</h2><button type="button" class="close-btn" data-picker-close aria-label="닫기">×</button></div>
     <div class="modal-body"><input type="search" class="dmgcalc-badge-picker-search" placeholder="옵션 검색" aria-label="배지 옵션 검색">
-    <div class="dmgcalc-badge-picker-grid">${groups.map(([key, rows]) => {
-      const row = rows[0]!;
-      return `<button type="button" data-picker-id="${row.Id}" aria-pressed="${key === selectedGroup}">${escape(optionLabel(row, slot))}</button>`;
-    }).join('')}</div><p class="dmgcalc-help" data-picker-empty hidden>일치하는 옵션이 없습니다.</p></div>`;
+    ${['Skill', 'Potential', 'Sp', 'Base', 'Crit', 'Element', 'Damage'].map((category, index) => {
+      const buttons = groups.filter(([, rows]) => optionCategory(rows[0]!) === index).map(([key, rows]) => {
+        const row = rows[0]!;
+        return `<button type="button" data-picker-id="${row.Id}" aria-pressed="${key === selectedGroup}">${escape(optionLabel(row, slot))}</button>`;
+      }).join('');
+      return buttons ? `<section data-picker-category><h3>${t(`badgeCategory${category}`)}</h3><div class="dmgcalc-badge-picker-grid">${buttons}</div></section>` : '';
+    }).join('')}<p class="dmgcalc-help" data-picker-empty hidden>일치하는 옵션이 없습니다.</p></div>`;
   dialog.addEventListener('close', () => { dialog.remove(); if (active?.isConnected) active.focus(); }, { once: true });
   dialog.addEventListener('click', event => {
     const target = event.target as HTMLElement;
@@ -106,6 +120,9 @@ export function openBadgeOptionPicker(slot: number, index: number, select: (id: 
     dialog.querySelectorAll<HTMLElement>('[data-picker-id]').forEach(button => {
       button.hidden = !button.textContent!.toLocaleLowerCase().includes(query);
       if (!button.hidden) count++;
+    });
+    dialog.querySelectorAll<HTMLElement>('[data-picker-category]').forEach(section => {
+      section.hidden = !section.querySelector('[data-picker-id]:not([hidden])');
     });
     dialog.querySelector<HTMLElement>('[data-picker-empty]')!.hidden = count > 0;
   });
