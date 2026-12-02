@@ -3,20 +3,20 @@
     "bosses": [
       {
         "weakElements": [
-          "Light",
-          "Water"
+          "Fire",
+          "Light"
         ],
         "strongElements": [
-          "Wind"
+          "Dark"
         ]
       },
       {
         "weakElements": [
-          "Light",
-          "Earth"
+          "Earth",
+          "Wind"
         ],
         "strongElements": [
-          "Fire"
+          "Water"
         ]
       }
     ]

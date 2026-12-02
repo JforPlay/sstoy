@@ -138636,5 +138636,61 @@
     "Target1": 1,
     "TargetCondition1": 1,
     "FilterLogicType": 1
+  },
+  "631030010": {
+    "Id": 631030010,
+    "Trigger": 3,
+    "TriggerTarget": 2,
+    "TriggerCondition1": 54,
+    "TriggerParam1": "2",
+    "TriggerLogicType": 1,
+    "TakeEffectTarget1": 1,
+    "TakeEffectCondition1": 1,
+    "TakeEffectLogicType": 1,
+    "Target1": 1,
+    "TargetCondition1": 1,
+    "FilterLogicType": 1
+  },
+  "631030020": {
+    "Id": 631030020,
+    "Trigger": 3,
+    "TriggerTarget": 2,
+    "TriggerCondition1": 54,
+    "TriggerParam1": "1",
+    "TriggerLogicType": 1,
+    "TakeEffectTarget1": 1,
+    "TakeEffectCondition1": 1,
+    "TakeEffectLogicType": 1,
+    "Target1": 1,
+    "TargetCondition1": 1,
+    "FilterLogicType": 1
+  },
+  "631029011": {
+    "Id": 631029011,
+    "Trigger": 3,
+    "TriggerTarget": 2,
+    "TriggerCondition1": 54,
+    "TriggerParam1": "2",
+    "TriggerLogicType": 1,
+    "TakeEffectTarget1": 1,
+    "TakeEffectCondition1": 1,
+    "TakeEffectLogicType": 1,
+    "Target1": 1,
+    "TargetCondition1": 1,
+    "FilterLogicType": 1
+  },
+  "631029021": {
+    "Id": 631029021,
+    "Trigger": 3,
+    "TriggerTarget": 2,
+    "TriggerCondition1": 54,
+    "TriggerParam1": "2",
+    "TriggerLogicType": 1,
+    "TakeEffectTarget1": 1,
+    "TakeEffectCondition1": 1,
+    "TakeEffectLogicType": 1,
+    "Target1": 1,
+    "TargetCondition1": 1,
+    "FilterLogicType": 1
   }
 }

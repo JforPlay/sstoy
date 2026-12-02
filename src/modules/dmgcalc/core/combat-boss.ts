@@ -78,7 +78,20 @@ export function raidAbilityMark(profile: RaidBossProfile, main: string, buffs: R
 export function raidAbilityCast(profile: RaidBossProfile, mainUltimate: boolean, main: string, buffs: RecordRuleBuffs): void {
   if (profile.ability === 100023 && mainUltimate) { buffs.add('boss', 631025040, main); buffs.add('boss', 631025050, main); }
 }
-export function raidAbilityHit(original: RaidBossState, profile: RaidBossProfile, damageType: number, time: number, buffs: RecordRuleBuffs): RaidBossState {
+export function syncRaidAbilityShield(profile: RaidBossProfile, shielded: boolean, buffs: RecordRuleBuffs): void {
+  if (profile.ability !== 100027) return;
+  const active = buffs.count('boss', 631029010) > 0;
+  if (shielded && !active) {
+    buffs.remove('boss', 631029020);
+    buffs.add('boss', 631029010, 'boss');
+  } else if (!shielded && active) {
+    buffs.remove('boss', 631029010);
+    buffs.add('boss', 631029020, 'boss');
+  }
+}
+export function raidAbilityHit(original: RaidBossState, profile: RaidBossProfile, damageType: number, time: number, buffs: RecordRuleBuffs,
+  role?: 'main' | 'support'): RaidBossState {
+  if (profile.ability === 100028 && role) buffs.add('boss', role === 'main' ? 631030010 : 631030020, 'boss');
   if (profile.ability === 100026) {
     if (damageType === 3) buffs.add('boss', 631028010, 'boss');
     else if (damageType === 2) buffs.add('boss', 631028020, 'boss');

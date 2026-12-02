@@ -20564,5 +20564,41 @@
     "BuffTag2": 1285859869,
     "BuffTag3": -1576298046,
     "BindEffect": "Actor/Character/11401/Buff/fx_11401_buff_mega_flame_lv3"
+  },
+  "631029010": {
+    "Id": 631029010,
+    "GroupId": 631029010,
+    "Icon": "Icon/Buff/Icon_CommonBuff_SkillDamageDown",
+    "IsShow": true,
+    "BuffNumEffectLevel": [
+      0
+    ]
+  },
+  "631029020": {
+    "Id": 631029020,
+    "GroupId": 631029020,
+    "Icon": "Icon/Buff/Icon_CommonBuff_SkillDamageDown",
+    "IsShow": true,
+    "BuffNumEffectLevel": [
+      0
+    ]
+  },
+  "631030010": {
+    "Id": 631030010,
+    "GroupId": 631030010,
+    "Icon": "Icon/Buff/Icon_CommonBuff_SkillDamageDown",
+    "IsShow": true,
+    "BuffNumEffectLevel": [
+      0
+    ]
+  },
+  "631030020": {
+    "Id": 631030020,
+    "GroupId": 631030020,
+    "Icon": "Icon/Buff/Icon_CommonBuff_DefenseDown",
+    "IsShow": true,
+    "BuffNumEffectLevel": [
+      0
+    ]
   }
 }

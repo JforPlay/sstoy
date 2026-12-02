@@ -28461,5 +28461,78 @@
     "AERFix": 750,
     "LERFix": 750,
     "DERFix": 750
+  },
+  "6310290": {
+    "Id": 6310290,
+    "TemplateId": 9078,
+    "EET": 6,
+    "ResistEET": [
+      6
+    ],
+    "WeakEET": [
+      2,
+      5
+    ],
+    "WERFix": 750,
+    "FERFix": 250,
+    "SERFix": 750,
+    "AERFix": 750,
+    "LERFix": 250,
+    "DERFix": 2000
+  },
+  "6310291": {
+    "Id": 6310291,
+    "TemplateId": 9079,
+    "EET": 6,
+    "ResistEET": [
+      6
+    ],
+    "WeakEET": [
+      2,
+      5
+    ],
+    "WERFix": 750,
+    "FERFix": 250,
+    "SERFix": 750,
+    "AERFix": 750,
+    "LERFix": 250,
+    "DERFix": 2000
+  },
+  "6310300": {
+    "Id": 6310300,
+    "TemplateId": 9080,
+    "EET": 1,
+    "ResistEET": [
+      1
+    ],
+    "WeakEET": [
+      3,
+      4
+    ],
+    "WERFix": 2000,
+    "FERFix": 750,
+    "SERFix": 250,
+    "AERFix": 250,
+    "LERFix": 750,
+    "DERFix": 750
+  },
+  "6310301": {
+    "Id": 6310301,
+    "TemplateId": 9081,
+    "EET": 1,
+    "ResistEET": [
+      1
+    ],
+    "WeakEET": [
+      3,
+      4
+    ],
+    "WERFix": 2000,
+    "FERFix": 750,
+    "SERFix": 250,
+    "AERFix": 250,
+    "LERFix": 750,
+    "DERFix": 750,
+    "ToughnessRatio": -10000
   }
 }

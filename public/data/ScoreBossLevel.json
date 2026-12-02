@@ -417,5 +417,31 @@
     "Episode": "Icon/MapChallenge/challenge_boss_bust_01",
     "Image": "Icon/MapChallenge/challenge_boss_01",
     "BG": "Image/UIBG/uniseed_basement"
+  },
+  "30": {
+    "Id": 30,
+    "FloorId": 1001034,
+    "MonsterId": 6310290,
+    "NonDamageScoreGet": 1023,
+    "ScoreBossAbility": 100027,
+    "ScoreGetSwitchGroup": 1017,
+    "Episode": "Icon/MapChallenge/cover_Bossrush_hasana",
+    "Image": "Icon/MapChallenge/boss_Tachie_13",
+    "BG": "Image/UIBG/tower_fire_earth",
+    "SummonLevelUp": true,
+    "ExtraImage": "Icon/MapChallenge/boss_Tachie_14",
+    "ExtraImageAni": "ScoreBossSelect_Info_in_Hasana"
+  },
+  "31": {
+    "Id": 31,
+    "FloorId": 1001035,
+    "MonsterId": 6310300,
+    "NonDamageScoreGet": 1015,
+    "ScoreBossAbility": 100028,
+    "ScoreGetSwitchGroup": 1017,
+    "Episode": "Icon/MapChallenge/cover_Bossrush_duobitaideng",
+    "Image": "Icon/MapChallenge/boss_Tachie_11",
+    "BG": "ImageAvg/AvgBg/tower_wind_light",
+    "SummonLevelUp": true
   }
 }

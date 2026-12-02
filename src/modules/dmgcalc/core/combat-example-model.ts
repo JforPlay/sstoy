@@ -28,6 +28,7 @@ import {createCombatDiscRuntime,type NativeRecordData,type DiscEvent} from './co
 import {combatDiscHandlers} from './combat-disc-handlers';
 import { raidBossProfile, createRaidBossState, tickRaidBoss, damageRaidBoss,damageRaidToughness, initializeRaidAbility, raidAbilityCast, raidAbilityHit, raidAbilityMark } from './combat-boss';
 import { addCombatBuff, removeCombatBuff, combatBuffCount, expireCombatBuffs, type CombatBuffDefinition } from './combat-buffs';
+import { syncRaidAbilityShield } from './combat-boss';
 import { getCombatValue, type ValueMetadata, type CombatLevelContext } from './rotation-values';
 import { collectCombatBuffAttributes, applyCombatAttributeEffect, addOnceCombatAttributes, staticPotentialEffects, type CombatConditionFacts, type CombatEffectValue, type CombatEffectMetadata, type ResolvedCombatAttributes } from './combat-effects';
 import { combatCalculationRules, calculateResolvedCombatHit } from './combat-calculator';
@@ -112,7 +113,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
   contexts.boss = contexts[main]!;
   const base = Object.fromEntries(build.actors.map(actor => [String(actor.id), actor.base]));
   const boss = raidBossProfile(options.boss, tables.bossTables, tables.timings.rules);
-  if (![100023, 100024, 100025, 100026].includes(boss.ability)) throw new Error(`미지원 보스 효과: ${boss.ability}`);
+  if (![100023, 100024, 100025, 100026, 100027, 100028].includes(boss.ability)) throw new Error(`미지원 보스 효과: ${boss.ability}`);
   const calculation = combatCalculationRules(tables.config, tables.attributeLimits, tables.attributeSetLimits);
   const seina = createSeinaRules(contexts[main]!.potentials, contexts[main]!.limitBreak, tables.timings.rules.BuffId_Glimmer!);
   // Shared breakthrough hooks are dispatched once below. Individual adapters
@@ -942,6 +943,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       ...(typeof event.data?.weapon==='string'?{weapon:event.data.weapon}:{}),
       ...(typeof event.data?.tagUid==='number'?{tagUid:event.data.tagUid}:{})};
     const hitFacts={damageType:hit.damageType,element:hit.element,slot:hitInfo.slot};
+    if (boss.ability === 100027) syncRaidAbilityShield(boss, combatShieldTotal(state.shields ?? {}, main, time(state)) > 0, buffApi(state));
     const entity=event.data?.minionEntity ?? event.data?.independentEntity;
     if(entity!==undefined){
       // A native summon is not its owner: no player-only P5/P7/P42, record
@@ -973,7 +975,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       api.damage(result.average);
       if(result.average>0){state.hitCounts ??={};const countKey=`${key}:${definition.Id}`;state.hitCounts[countKey]=(state.hitCounts[countKey] ?? 0)+1;}
       state.boss=damageRaidBoss(state.boss!,boss,result.average,readCombatAttribute(source.attributes,43,tables.attributeLimits),time(state),buffApi(state));
-      state.boss=raidAbilityHit(state.boss,boss,hit.damageType,time(state),buffApi(state));
+      state.boss=raidAbilityHit(state.boss,boss,hit.damageType,time(state),buffApi(state),result.average>0?(event.actor===main?'main':'support'):undefined);
       recordEvent(state,api,{kind:'hit',actor:event.actor,owner:event.actor,entity:key,hit:hitInfo});
       if(minionAdapter?.afterMinionHit){
         const context=supportApi(state,api,event.actor),crit=context.randomPercent()<=result.critChance*100;
@@ -1101,7 +1103,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
     }
     state.boss = damageRaidBoss(state.boss!, boss, result.average, readCombatAttribute(source.attributes, 43, tables.attributeLimits), time(state), buffApi(state));
     if (hit.energy) api.hitSp({ ...event, skillKey: hit.skillKey }, hit.energy);
-    state.boss = raidAbilityHit(state.boss, boss, hit.damageType, time(state), buffApi(state));
+    state.boss = raidAbilityHit(state.boss, boss, hit.damageType, time(state), buffApi(state), result.average > 0 ? (event.actor === main ? 'main' : 'support') : undefined);
     if (hasTilia && (buffApi(state).count('boss', 3011) || buffApi(state).count('boss', 3012))) tilia.onMarkedTargetHit(tiliaApi(state, api), event.actor);
     if(buffApi(state).count('boss',3011) || buffApi(state).count('boss',3012)) proc(state,'marked-target-hit',event.actor);
     proc(state,'own-hit',event.actor,hit.tags,event.actor,undefined,hitFacts);
@@ -1438,6 +1440,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
             hotaruApi(state, api).flyingBatch(false);
             api.schedule({ kind: '115:round', actor: hotaruId, data: event.data }, 3);
           }
+          if (boss.ability === 100027) syncRaidAbilityShield(boss, combatShieldTotal(state.shields ?? {}, main, time(state)) > 0, buffApi(state));
           break;
         case 'weapon-spawn':
           spawnWeapon(state, api, event.actor, String(event.data!.name), undefined, Number(event.data!.distance ?? options.distance));

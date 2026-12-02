@@ -251,5 +251,15 @@
     "GroupId": 3002,
     "MaxLevel": 100,
     "AtkTemplateId": 3001
+  },
+  "6310290": {
+    "Id": 6310290,
+    "GroupId": 1021,
+    "MaxLevel": 100
+  },
+  "6310300": {
+    "Id": 6310300,
+    "GroupId": 1021,
+    "MaxLevel": 100
   }
 }

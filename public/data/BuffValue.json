@@ -48992,5 +48992,57 @@
     "Num": 1,
     "TimeSuperposition": 2,
     "Timing": 2
+  },
+  "631029010": {
+    "Id": 631029010,
+    "Effects": [
+      631029011
+    ],
+    "Time": -10000,
+    "LaminatedNum": 1,
+    "Num": 1,
+    "TimeSuperposition": 2,
+    "Timing": 2,
+    "ReplaceType": true,
+    "ReplaceMode": true
+  },
+  "631029020": {
+    "Id": 631029020,
+    "Effects": [
+      631029021
+    ],
+    "Time": 60000,
+    "LaminatedNum": 1,
+    "Num": 1,
+    "TimeSuperposition": 2,
+    "Timing": 2,
+    "ReplaceType": true,
+    "ReplaceMode": true
+  },
+  "631030010": {
+    "Id": 631030010,
+    "Effects": [
+      631030010
+    ],
+    "Time": 100000,
+    "LaminatedNum": 3,
+    "Num": 1,
+    "TimeSuperposition": 2,
+    "Timing": 2,
+    "ReplaceType": true,
+    "ReplaceMode": true
+  },
+  "631030020": {
+    "Id": 631030020,
+    "Effects": [
+      631030020
+    ],
+    "Time": 100000,
+    "LaminatedNum": 3,
+    "Num": 1,
+    "TimeSuperposition": 2,
+    "Timing": 2,
+    "ReplaceType": true,
+    "ReplaceMode": true
   }
 }
