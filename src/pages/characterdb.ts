@@ -832,6 +832,7 @@ function selectCharacter(charId: string, event: Event): void {
         (event.currentTarget as HTMLElement).classList.add('selected');
     }
 
+    renderSkinButtons(charId);
     // Reset character type selector UI
     document.querySelectorAll('.char-type-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -1125,7 +1126,7 @@ function renderCharacterImages(charId: string): void {
 
     // Handle image error for skin type
     portrait.onerror = function() {
-        if (type === '03') {
+        if (Number(type) >= 3) {
             // Hide the broken image
             this.style.display = 'none';
 
@@ -1292,6 +1293,31 @@ function changeCharacterType(type: string, event: Event): void {
     if (dbState.selectedCharacterId) {
         renderCharacterImages(dbState.selectedCharacterId);
     }
+}
+
+// Match the skin variants with shipped portrait files in assets/char.
+const skinPortraitIds = [
+    10303, 10304, 10703, 10704, 10803, 11003, 11103, 11104, 11203, 11205,
+    11303, 11603, 11703, 11903, 12003, 12303, 12503, 12603, 12703, 13203,
+    13204, 13303, 13403, 13503, 13504, 14103, 14203, 14303, 14403, 14404,
+    14703, 14903, 15503, 15603
+];
+
+function renderSkinButtons(charId: string): void {
+    const selector = document.querySelector('.char-type-selector-hero');
+    if (!selector) return;
+    selector.querySelectorAll('[data-skin-variant]').forEach(button => button.remove());
+    const ids = skinPortraitIds.filter(id => Math.floor(id / 100) === Number(charId));
+    const label = window.i18n?.t('characterdb.characterType.skin') ?? 'Skin';
+    ids.forEach((id, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'char-type-btn';
+        button.dataset.skinVariant = String(id).slice(-2);
+        button.textContent = ids.length === 1 ? label : `${label} ${index + 1}`;
+        button.addEventListener('click', event => changeCharacterType(button.dataset.skinVariant!, event));
+        selector.append(button);
+    });
 }
 
 /**
