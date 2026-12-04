@@ -111,6 +111,13 @@
     "voResource": "vo_108_ui_unlockCG_001",
     "Lines": "CharGetLines.10804.1"
   },
+  "10805": {
+    "Id": 10805,
+    "Character": 108,
+    "Type": 5,
+    "SkinId": 10803,
+    "Lines": "CharGetLines.10805.1"
+  },
   "11001": {
     "Id": 11001,
     "Character": 110,
@@ -1350,6 +1357,34 @@
     "voResource": "vo_162_ui_unlockCG_001",
     "Lines": "CharGetLines.16204.1"
   },
+  "12101": {
+    "Id": 12101,
+    "Character": 121,
+    "Type": 1,
+    "voResource": "vo_121_ui_gachaNew_001",
+    "Lines": "CharGetLines.12101.1"
+  },
+  "12102": {
+    "Id": 12102,
+    "Character": 121,
+    "Type": 2,
+    "voResource": "vo_121_ui_gacha_001",
+    "Lines": "CharGetLines.12102.1"
+  },
+  "12103": {
+    "Id": 12103,
+    "Character": 121,
+    "Type": 3,
+    "voResource": "vo_121_ui_unlockLook_001",
+    "Lines": "CharGetLines.12103.1"
+  },
+  "12104": {
+    "Id": 12104,
+    "Character": 121,
+    "Type": 4,
+    "voResource": "vo_121_ui_unlockCG_001",
+    "Lines": "CharGetLines.12104.1"
+  },
   "13901": {
     "Id": 13901,
     "Character": 139,
@@ -1405,33 +1440,5 @@
     "Type": 4,
     "voResource": "vo_161_ui_unlockCG_001",
     "Lines": "CharGetLines.16104.1"
-  },
-  "12101": {
-    "Id": 12101,
-    "Character": 121,
-    "Type": 1,
-    "voResource": "vo_121_ui_gachaNew_001",
-    "Lines": "CharGetLines.12101.1"
-  },
-  "12102": {
-    "Id": 12102,
-    "Character": 121,
-    "Type": 2,
-    "voResource": "vo_121_ui_gacha_001",
-    "Lines": "CharGetLines.12102.1"
-  },
-  "12103": {
-    "Id": 12103,
-    "Character": 121,
-    "Type": 3,
-    "voResource": "vo_121_ui_unlockLook_001",
-    "Lines": "CharGetLines.12103.1"
-  },
-  "12104": {
-    "Id": 12104,
-    "Character": 121,
-    "Type": 4,
-    "voResource": "vo_121_ui_unlockCG_001",
-    "Lines": "CharGetLines.12104.1"
   }
 }
