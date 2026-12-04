@@ -14,7 +14,10 @@ export interface DiscContext {record:NativeRecordData;state:CombatRuntimeState;a
 }
 export type DiscHandler=(context:DiscContext)=>void;
 export function createCombatDiscRuntime(data:Record<number,NativeRecordData>,selections:CombatRecordSelection[],concertos:Record<number,number>,handlers:Record<number,DiscHandler>,legacy:number[]){
-  const active=selections.map((selection,index)=>({selection,index})).filter(({selection})=>selection.id&&!legacy.includes(selection.id)).map(({selection,index})=>{
+  // Sub slots (index 3+) add only stats: they have no main skill and no
+  // concerto groups, so a record without native combat data is skipped there.
+  const active=selections.map((selection,index)=>({selection,index})).filter(({selection,index})=>selection.id&&!legacy.includes(selection.id)
+    &&(index<3||(data[selection.id]!==undefined&&(!data[selection.id]!.source||handlers[selection.id]!==undefined)))).map(({selection,index})=>{
     const record=data[selection.id];if(!record)throw new Error(`레코드 ${selection.id}의 원본 전투 데이터가 없습니다.`);
     if(record.source&&!handlers[record.id])throw new Error(`레코드 ${selection.id} 고유 규칙 연결이 필요합니다.`);
     const main=record.main.find(row=>row.Level===selection.limitBreak+1);if(!main)throw new Error(`레코드 ${record.id} 돌파 데이터 누락`);
