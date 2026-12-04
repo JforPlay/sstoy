@@ -1541,7 +1541,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
             proc(state,`own-${name}-mark`,event.actor,tags,event.actor);
             proc(state,`own-${name}-mark-${Number(event.data!.variant ?? 1)}`,event.actor,tags,event.actor);
           }
-          for(const [actor,adapter] of Object.entries(supportAdapters)) if(adapter.markTriggered) state.supportScripts![actor]=adapter.markTriggered(state.supportScripts![actor]!,supportApi(state,api,actor),element,tags,event.actor);
+          for(const [actor,adapter] of Object.entries(supportAdapters)) if(adapter.markTriggered) state.supportScripts![actor]=adapter.markTriggered(state.supportScripts![actor]!,supportApi(state,api,actor),element,tags,event.actor,Number(event.data!.variant ?? 1));
           break;
         }
         case '107:shield-contact': {

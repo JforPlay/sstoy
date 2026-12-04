@@ -7,7 +7,7 @@ import type {CombatProcContext} from '../core/combat-procs';
 const facts:CombatProcContext['facts']={eliteOrBoss:true,boss:true,fireMark:true,waterMark:true,earthMark1:true,waterMark1:true,lightMark1:true,
   coldOrFrozen:true,waterMark1OrColdOrFrozen:true,allDark:true,allFire:true,allWater:true,allEarth:true,lightCount:3,windCount:3,
   mainHpFraction:1,hpFraction:1,hasShield:true,burstUltraBuff:true,burstPotential43:false,glimmer:true,firstStageUltraBuff:true,
-  slot:4,damageType:2,element:4,blockedBulletCount:1,huaWeaponCount:1,hitTargetCount:1,ownedMinionCount:1,
+  slot:4,damageType:2,element:4,blockedBulletCount:1,huaWeaponCount:1,mainHasShield:true,hitTargetCount:1,ownedMinionCount:1,
   remainingOwnedSummons:0,ultraAreaCount:0,ultraTornadoCount:1};
 function setup() {
   const added:string[]=[],removed:string[]=[];

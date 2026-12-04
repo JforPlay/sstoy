@@ -402,13 +402,24 @@ export const character162BreakthroughRules:readonly CombatProcRule[] = [
   {id:'162:lb5:claymore',event:'before-own-hit',breakthrough:5,when:c=>c.tags.includes(combatTagHash('Zhong')) && Number(fact(c,'hpFraction'))>=0.2,effects:[{kind:'once',id:16296521}]},
 ];
 
+/** Shared _12101/ParallelScript.cs CheckTalentLevel(1..5) hooks. LB2 reads
+ * the controlled member's shield (adapter fact mainHasShield). LB5: any fire
+ * player's crit. */
+export const character121BreakthroughRules:readonly CombatProcRule[] = [
+  {id:'121:lb1',event:'own-hit',breakthrough:1,when:c=>fact(c,'damageType')===2,effects:[{kind:'add-buff',id:12196111,recipient:'target'}]},
+  {id:'121:lb2',event:'before-own-hit',breakthrough:2,when:c=>fact(c,'mainHasShield')===true,effects:[{kind:'once',id:12196211}]},
+  {id:'121:lb3',event:'player-fire-buff-added',breakthrough:3,effects:[{kind:'add-buff',id:12196311,recipient:'group:fire-players'}]},
+  {id:'121:lb4',event:'before-own-hit',breakthrough:4,when:c=>fact(c,'eliteOrBoss')===true,effects:[{kind:'once',id:12196411}]},
+  {id:'121:lb5',event:'party-crit',breakthrough:5,when:c=>fact(c,'element')===2,effects:[{kind:'add-buff',id:12196511,recipient:'target'}]},
+];
+
 /** Registry presence means a reviewed proc mapping, not a complete casting,
  * resource, movement, summon or potential adapter for that character. */
 export const reviewedBreakthroughRules:Readonly<Record<number,readonly CombatProcRule[]>> = {
   103:kohakuBreakthroughRules,107:tiliaBreakthroughRules,108:kasimiraBreakthroughRules,110:character110BreakthroughRules,
   111:character111BreakthroughRules,112:character112BreakthroughRules,113:character113BreakthroughRules,114:character114BreakthroughRules,
   115:hotaruBreakthroughRules,116:character116BreakthroughRules,117:character117BreakthroughRules,118:character118BreakthroughRules,
-  119:character119BreakthroughRules,120:character120BreakthroughRules,123:character123BreakthroughRules,
+  119:character119BreakthroughRules,120:character120BreakthroughRules,121:character121BreakthroughRules,123:character123BreakthroughRules,
   125:character125BreakthroughRules,126:character126BreakthroughRules,127:character127BreakthroughRules,130:character130BreakthroughRules,149:grayBreakthroughRules,
   132:character132BreakthroughRules,134:character134BreakthroughRules,139:character139BreakthroughRules,140:character140BreakthroughRules,
   141:character141BreakthroughRules,142:character142BreakthroughRules,143:character143BreakthroughRules,144:character144BreakthroughRules,145:character145BreakthroughRules,

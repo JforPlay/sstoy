@@ -128,9 +128,9 @@ export interface SupportCombatAdapter<State> {
   weaponBegin?(state:State,api:SupportCombatApi,name:string,id?:number):State;
   weaponEnd?(state:State,api:SupportCombatApi,name:string,id?:number):State;
   areaEnd?(state:State,api:SupportCombatApi,name:string,position:{x:number;z:number;center?:string}):State;
-  mark?(tags:number[],state?:State,api?:SupportCombatApi):{element:number;variant?:1|2;area?:string;hit?:number;buffTag?:string;applyBuff?:number|number[];radius?:number;
+  mark?(tags:number[],state?:State,api?:SupportCombatApi):{element:number;variant?:1|2|3;area?:string;hit?:number;buffTag?:string;applyBuff?:number|number[];radius?:number;
     afterHitBuffs?:number[];removeAfterHit?:boolean}|null;
-  markTriggered?(state:State,api:SupportCombatApi,element:number,tags:number[],source:string):State;
+  markTriggered?(state:State,api:SupportCombatApi,element:number,tags:number[],source:string,variant?:number):State;
   beforeMark?(state:State,api:SupportCombatApi,tags:number[]):State;
   projectileEnd?(state:State,api:SupportCombatApi,name:string,target:string,position?:{x:number;z:number}):State;
   dropEnd?(state:State,api:SupportCombatApi,name:string,picked:boolean):State;

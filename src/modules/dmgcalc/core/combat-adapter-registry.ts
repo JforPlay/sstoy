@@ -47,17 +47,19 @@ import {createMain150} from './combat-main-150';
 import {createMain113} from './combat-main-113';
 import {createSupport135} from './combat-support-135';
 import {createSupport141} from './combat-support-141';
+import {createMain121} from './combat-main-121';
+import {createSupport121} from './combat-support-121';
 
 /** Runtime registration and coverage audits use the same inventory. Presence
  * here means a connected adapter, not a claim of whole-game accuracy. */
 export interface SupportFactoryContext {parameter:(id:number)=>number;breakthrough:number;glimmerId:number;partyElements?:number[]}
 export interface MainFactoryContext extends SupportFactoryContext {ammo?:number;skillCooldown:(id:number)=>number}
 export const combatSupportFactories:Record<number,(potentials:Record<number,number>,context:SupportFactoryContext)=>SupportCombatAdapter<Record<string,unknown>>>={
-  161:createSupport161,
+  161:createSupport161,121:createSupport121,
   112:createSupport112,116:createSupport116,117:createSupport117,118:createSupport118,120:createSupport120,123:createSupport123,125:createSupport125,126:createSupport126,127:createSupport127,130:createSupport130,158:createSupport158,160:createSupport160,132:createSupport132,133:createSupport133,134:createSupport134,135:createSupport135,137:createSupport137,139:createSupport139,140:createSupport140,
   141:createSupport141,142:createSupport142,143:createSupport143,145:createSupport145,147:createSupport147,156:createSupport156,157:createSupport157,159:createSupport159,162:createSupport162,
 };
 export const legacyCombatSupports:readonly number[]=[107,108,115,149];
-export const combatMainFactories:Record<number,(potentials:Record<number,number>,context:MainFactoryContext)=>SupportCombatAdapter<Record<string,unknown>>>={110:createMain110,111:createMain111,113:createMain113,114:createMain114,119:createMain119,132:createMain132,133:createMain133,134:createMain134,137:createMain137,139:createMain139,140:createMain140,143:createMain143,144:createMain144,145:createMain145,149:createMain149,150:createMain150,155:createMain155,156:createMain156,157:createMain157};
+export const combatMainFactories:Record<number,(potentials:Record<number,number>,context:MainFactoryContext)=>SupportCombatAdapter<Record<string,unknown>>>={110:createMain110,111:createMain111,113:createMain113,114:createMain114,119:createMain119,121:createMain121,132:createMain132,133:createMain133,134:createMain134,137:createMain137,139:createMain139,140:createMain140,143:createMain143,144:createMain144,145:createMain145,149:createMain149,150:createMain150,155:createMain155,156:createMain156,157:createMain157};
 export const connectedCombatMains:readonly number[]=[103,162,...Object.keys(combatMainFactories).map(Number)].sort((a,b)=>a-b);
 export const connectedCombatSupports:readonly number[]=[...legacyCombatSupports,...Object.keys(combatSupportFactories).map(Number)].sort((a,b)=>a-b);
