@@ -56,6 +56,15 @@ export function applyCombatAttributeEffect(current: ResolvedCombatAttributes, ef
   }
   throw new Error(`Effect ${effect.Id} is not a resolved attribute effect (${effect.EffectType})`);
 }
+/** Trigger/TakeEffect/Target conditions of an effect evaluated for one hit,
+ * seen from the buff owner (enemy = the other side of the hit). */
+function matchHitConditions(metadata:CombatEffectMetadata,owner:string,source:string,conditions:CombatConditionFacts):boolean{
+  const supplied=typeof conditions==='function' ? conditions() : conditions;
+  const context={...supplied,owner,source,enemy: owner === supplied.enemy ? supplied.source : supplied.enemy};
+  const row = metadata as CombatEffectMetadata & Record<string,number|string|undefined>;
+  return matchCombatEffectConditions(row,'Trigger',context) && matchCombatEffectConditions(row,'TakeEffect',context)
+    && matchCombatEffectConditions(row,'Target',context,context.actors.find(actor=>actor.id===owner));
+}
 export function collectCombatBuffAttributes(base: CombatAttributes, owner: string, buffs: CombatBuffState, time: number,
   definitions: Record<number, ValueMetadata>, values: Record<number, CombatBuffDefinition>, effects: Record<number, CombatEffectMetadata>,
   effectValues: Record<number, CombatEffectValue>, contexts: Record<string, CombatLevelContext>, hit?: { damageType: number; conditions?: CombatConditionFacts }, baseScoped: CombatScopedAttribute[] = [], hitOnly = false): ResolvedCombatAttributes {
@@ -83,12 +92,7 @@ export function collectCombatBuffAttributes(base: CombatAttributes, owner: strin
         if (!hit) continue;
         const unconditional=isUnconditionalOwnerEffect({...metadata,Trigger:1});
         if (!unconditional && hit.conditions) {
-          const supplied=typeof hit.conditions==='function' ? hit.conditions() : hit.conditions;
-          const conditionContext = {...supplied,owner,source:buff.source,
-            enemy: owner === supplied.enemy ? supplied.source : supplied.enemy};
-          const row = metadata as CombatEffectMetadata & Record<string,number|string|undefined>;
-          if (!matchCombatEffectConditions(row,'Trigger',conditionContext) || !matchCombatEffectConditions(row,'TakeEffect',conditionContext)
-            || !matchCombatEffectConditions(row,'Target',conditionContext,conditionContext.actors.find(actor=>actor.id===owner))) continue;
+          if (!matchHitConditions(metadata,owner,buff.source,hit.conditions)) continue;
         } else if (!unconditional) {
           throw new Error(`Buff effect ${id} requires its conditional hit facts`);
         }
@@ -103,6 +107,10 @@ export function collectCombatBuffAttributes(base: CombatAttributes, owner: strin
         // damage category during the before-hit event, never to every hit.
         if (metadata.Trigger === 3 && metadata.TriggerCondition1 === 54 && !metadata.TriggerCondition2) {
           if (!hit || hit.damageType !== Number(metadata.TriggerParam1)) continue;
+        } else if (metadata.Trigger === 3) {
+          // BEHIT: the owner's attribute applies to an incoming hit whose
+          // facts satisfy the effect conditions (e.g. 4017021: attacker element).
+          if (!hit?.conditions || !matchHitConditions(metadata,owner,buff.source,hit.conditions)) continue;
         } else throw new Error(`Buff effect ${id} requires a dedicated trigger handler`);
       }
       // State flags (e.g. toughness-broken) are handled by the runtime; this
