@@ -20600,5 +20600,242 @@
     "BuffNumEffectLevel": [
       0
     ]
+  },
+  "12100001": {
+    "Id": 12100001,
+    "GroupId": 12100001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_Buff_12101_MainBase",
+    "IsShow": true
+  },
+  "12100011": {
+    "Id": 12100011,
+    "GroupId": 12100011,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_Buff_12101_MainEnhance",
+    "IsShow": true
+  },
+  "12100021": {
+    "Id": 12100021,
+    "GroupId": 12100021,
+    "BuffTag1": 943565682
+  },
+  "12103001": {
+    "Id": 12103001,
+    "GroupId": 12103001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_DefenseDown",
+    "IsShow": true
+  },
+  "12104001": {
+    "Id": 12104001,
+    "GroupId": 12104001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_NormalDamageUp",
+    "IsShow": true
+  },
+  "12106001": {
+    "Id": 12106001,
+    "GroupId": 12106001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_SkillDamageUp",
+    "IsShow": true
+  },
+  "12109001": {
+    "Id": 12109001,
+    "GroupId": 12109001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_NormalDamageUp",
+    "IsShow": true
+  },
+  "12111001": {
+    "Id": 12111001,
+    "GroupId": 12111001,
+    "BuffTag1": 943565682
+  },
+  "12111101": {
+    "Id": 12111101,
+    "GroupId": 12111101,
+    "BuffTag1": 943565682
+  },
+  "12112001": {
+    "Id": 12112001,
+    "GroupId": 12112001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_AttackUp",
+    "IsShow": true
+  },
+  "12100101": {
+    "Id": 12100101,
+    "GroupId": 12100101,
+    "BuffTag1": 943565682,
+    "BindEffect": "Actor/Character/12101/Buff/fx_12101_buff_Skill_Sup_Shield",
+    "NotRemove": true
+  },
+  "12100201": {
+    "Id": 12100201,
+    "GroupId": 12100201,
+    "BuffTag1": 943565682
+  },
+  "12121001": {
+    "Id": 12121001,
+    "GroupId": 12121001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12121002": {
+    "Id": 12121002,
+    "levelTypeData": 1,
+    "LevelData": 512125,
+    "GroupId": 12121001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12121101": {
+    "Id": 12121101,
+    "GroupId": 12121101,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "BindEffect": "Actor/Character/12101/Buff/fx_12101_buff_Skill_Sup_Perk25",
+    "NotRemove": true
+  },
+  "12122001": {
+    "Id": 12122001,
+    "GroupId": 12122001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "NotRemove": true
+  },
+  "12123001": {
+    "Id": 12123001,
+    "GroupId": 12123001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12125001": {
+    "Id": 12125001,
+    "GroupId": 12125001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_FireDefenseDown",
+    "IsShow": true
+  },
+  "12126001": {
+    "Id": 12126001,
+    "GroupId": 12126001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_FireDefenseDown",
+    "IsShow": true
+  },
+  "12127001": {
+    "Id": 12127001,
+    "GroupId": 12127001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12127101": {
+    "Id": 12127101,
+    "GroupId": 12127101,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_CritUp",
+    "IsShow": true
+  },
+  "12128001": {
+    "Id": 12128001,
+    "GroupId": 12128001,
+    "BuffTag1": 943565682,
+    "BindEffect": "Actor/Character/12101/Buff/fx_12101_buff_Skill_Sup_Perk28",
+    "NotRemove": true
+  },
+  "12128101": {
+    "Id": 12128101,
+    "GroupId": 12128101,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_FireDefenseDown",
+    "IsShow": true
+  },
+  "12129001": {
+    "Id": 12129001,
+    "GroupId": 12129001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_AttackUp",
+    "IsShow": true
+  },
+  "12130001": {
+    "Id": 12130001,
+    "GroupId": 12130001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12130101": {
+    "Id": 12130101,
+    "GroupId": 12130101,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_FireDefenseDown",
+    "IsShow": true
+  },
+  "12131001": {
+    "Id": 12131001,
+    "GroupId": 12131001,
+    "BuffTag1": 943565682
+  },
+  "12131101": {
+    "Id": 12131101,
+    "GroupId": 12131101,
+    "BuffTag1": 943565682
+  },
+  "12133001": {
+    "Id": 12133001,
+    "GroupId": 12133001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_AttackUp",
+    "IsShow": true
+  },
+  "12141001": {
+    "Id": 12141001,
+    "GroupId": 12141001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267,
+    "Icon": "Icon/Buff/Icon_CommonBuff_AttackUp",
+    "IsShow": true
+  },
+  "12142001": {
+    "Id": 12142001,
+    "GroupId": 12142001,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627,
+    "Icon": "Icon/Buff/Icon_CommonBuff_AttackDown",
+    "IsShow": true
+  },
+  "12196111": {
+    "Id": 12196111,
+    "GroupId": 12196111,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627
+  },
+  "12196311": {
+    "Id": 12196311,
+    "GroupId": 12196311,
+    "BuffTag1": 943565682,
+    "BuffTag2": -719983267
+  },
+  "12196511": {
+    "Id": 12196511,
+    "GroupId": 12196511,
+    "BuffTag1": 943565682,
+    "BuffTag2": -2138561627
   }
 }

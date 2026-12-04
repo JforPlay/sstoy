@@ -183,6 +183,17 @@
       "readWarnings": 0,
       "schemaRecoveries": 0
     },
+    "121": {
+      "id": 121,
+      "nameKey": "Character.121.1",
+      "name": "카에데",
+      "path": "combat/121.json",
+      "sha256": "526d0fa8ec9734576e6bd1fe2d39df8c590d5c46e48c891bb3b67f3a4514e14d",
+      "timelines": 16,
+      "missingBundles": [],
+      "readWarnings": 0,
+      "schemaRecoveries": 0
+    },
     "123": {
       "id": 123,
       "nameKey": "Character.123.1",
