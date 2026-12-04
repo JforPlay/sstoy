@@ -147,12 +147,16 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
   const mainRecords = selections.slice(0, 3);
   const melody = (id: number) => { const record = mainRecords.find(record => record.id === id); return record ? record.limitBreak + 1 : 0; };
   const concertos = contexts[main]!.concertos;
-  // Native GetSkillLevel also resolves a main melody's selected stage ID.
-  // Several newer record attributes use levelTypeData=6 with that ID rather
-  // than a secondary-skill group. The selected stage is active at level one.
+  // Native GetDiscSkillLevel also resolves a skill ID. Several newer record
+  // attributes use levelTypeData=6 with that ID rather than a secondary-skill
+  // group: the selected main stage is level one, an active secondary stage
+  // keeps its own Level.
   for(const selection of mainRecords){
-    const skill=tables.recordRules?.[selection.id]?.main.find(row=>row.Level===selection.limitBreak+1);
-    if(skill)for(const context of Object.values(contexts))context.concertos={...context.concertos,[skill.Id]:1};
+    const record=tables.recordRules?.[selection.id];
+    const skill=record?.main.find(row=>row.Level===selection.limitBreak+1);
+    const stages=record?.secondary.filter(row=>concertos[row.GroupId]===row.Level) ?? [];
+    const levels:Record<number,number>={...(skill?{[skill.Id]:1}:{}),...Object.fromEntries(stages.map(row=>[row.Id,row.Level]))};
+    for(const context of Object.values(contexts))context.concertos={...context.concertos,...levels};
   }
   const nativeRecords=createCombatDiscRuntime(tables.recordRules??{},selections,concertos,combatDiscHandlers,[214038,214039,214066]);
   const records = createRecordRules({ summer: melody(214039), waves: melody(214038), star: melody(214066),
