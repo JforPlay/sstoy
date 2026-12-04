@@ -28,11 +28,6 @@ export const P11_JOBS=[BALANCE],P31_JOBS=[BALANCE,SUPPORT];
 export function fireVanguard121(api:SupportCombatApi){
   return api.party.some(actor=>actor!==api.actor&&((isFire121(api,actor)&&api.actorInfo(actor).job===VANGUARD)||is316(actor)));
 }
-/** Adds a shield; skipped when Shield.json has no definition for the id. */
-export function shield121(api:SupportCombatApi,id:number,target:string){
-  try{api.shield(id,target);}
-  catch(error){if(!(error instanceof Error)||!error.message.startsWith(`Missing combat metadata: ${id}`))throw error;}
-}
 export interface Kaede121Shared {ultGeneration:number;mainShields:string[]}
 /** Tracks shields on the controlled member (LB2). */
 export function trackShield121<S extends Kaede121Shared>(s:S,api:SupportCombatApi,shield:{id:number;owner:string},added:boolean):S{
@@ -158,7 +153,7 @@ export function createMain121(potentials:Record<number,number>,_context?:MainFac
       if(name==='121_Skill_Main_Enhance_ShieldAtk'||name==='121_Skill_Main_Enhance_ExShieldAtk'&&has(2))api.hit(121310002);
       if(name==='121_Skill_Main_Enhance_SwordAtk'||name==='121_Skill_Main_Enhance_ExSwordAtk'&&has(4))sword(api);
       if(name==='121_Skill_Main_Enhance_Buff'){api.buffs.add(api.actor,12100011,api.actor);if(has(4))api.buffs.add(api.actor,12104001,api.actor);}
-      if(name==='121_Skill_Main_Enhance_GetShield')shield121(api,12100001,api.actor);
+      if(name==='121_Skill_Main_Enhance_GetShield')api.shield(12100001,api.actor);
       if(name==='121_Ultra_Buff_P41'&&potentials[512141])api.buffs.add(api.actor,12141001,api.actor);
       if(name==='121_Ultra_Buff_P42'&&potentials[512142])for(const actor of api.party)api.buffs.add(actor,12142011,api.actor);
       if(name==='121_Ultra_Bullet')return ultraBullet121(s,api);
@@ -194,7 +189,7 @@ export function createMain121(potentials:Record<number,number>,_context?:MainFac
     // FireElementTriggerType3, Hanabi area at the monster position.
     mark:tags=>tags.includes(T121.SHIELD)||has(8)&&tags.includes(T121.SWORD)?{element:FIRE,variant:3,area:'AreaEffect_121_FireTag6_Hanabi'}:null,
     markTriggered(s,api,element,_tags,source){
-      if(element===FIRE&&source===api.actor&&has(13)){const next={...s};if(ready(next,api,'p13',12)){shield121(api,12113001,api.actor);return next;}}
+      if(element===FIRE&&source===api.actor&&has(13)){const next={...s};if(ready(next,api,'p13',12)){api.shield(12113001,api.actor);return next;}}
       return s;
     },
   };

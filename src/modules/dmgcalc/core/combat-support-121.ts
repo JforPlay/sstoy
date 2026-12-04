@@ -1,6 +1,6 @@
 import type {SupportCombatAdapter,SupportCombatApi} from './combat-support-adapter';
 import type {SupportFactoryContext} from './combat-adapter-registry';
-import {T121,P31_JOBS,fireVanguard121,shield121,teamBuff121,teamFireOr316,trackShield121,ultraBullet121,ultraEvent121,type Kaede121Shared} from './combat-main-121';
+import {T121,P31_JOBS,fireVanguard121,teamBuff121,teamFireOr316,trackShield121,ultraBullet121,ultraEvent121,type Kaede121Shared} from './combat-main-121';
 
 /** Kaede (121) support. Source: AIScript.Character._12101:
  * SkillScript_Skill_Support, SkillScript_StrongStab_Support,
@@ -77,7 +77,7 @@ export function createSupport121(potentials:Record<number,number>,_context?:Supp
     },
     custom(s,api,name){
       if(name==='121_Skill_Sup_Buff'){
-        api.buffs.add(api.main,BUFF,api.actor);shield121(api,12120001,api.main);refreshFull(api);
+        api.buffs.add(api.main,BUFF,api.actor);api.shield(12120001,api.main);refreshFull(api);
         // P23: resident while the controlled member keeps 12100101.
         if(has(23))s={...s,residentUntil:api.time+(api.buffDuration?.(BUFF) ?? 12)};
         // ShootSupBullets: immediately, then every 1.5s while 12100101 lasts.
