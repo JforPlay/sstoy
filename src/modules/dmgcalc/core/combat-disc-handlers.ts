@@ -22,6 +22,10 @@ const residentTick=(c:DiscContext,element:number,job:number,period:number,callba
     if(c.api.time+1e-8>=next){callback(actor);c.set(key,next+period);}
   }
 };
+/** Members with CharacterDes Tag 316. */
+const TAG_316=new Set([121,133,134,156]);
+const fireOr316=(c:DiscContext,actor:string)=>is(c,2,actor)||TAG_316.has(Number(actor.split('#')[0]));
+const fireBalance=(c:DiscContext,actor:string)=>is(c,2,actor)&&c.api.actorInfo(actor).job===2;
 const fateRecord:DiscHandler=c=>{
   const id=c.record.id,extra=id===214023?'buff_1_extra':'buff_1_extraDmg';
   if(c.event.kind==='init'){
@@ -404,6 +408,31 @@ export const combatDiscHandlers:Record<number,DiscHandler>={
     if(c.level(3)&&c.level(2)&&c.event.kind==='buff'&&c.event.buff===c.value('debuffId_2_tomorrow',2)&&c.event.actor===c.main&&mainIs(c,1))for(const actor of c.api.party)c.add('buffId_3_teamAtk',actor,3);
     if(c.event.kind==='tick'&&!max(c,'buffId_1_jueze')){
       c.remove('buffId_1_markDmg');if(c.level(2))c.remove('buffId_2_atk',c.main,2);
+    }
+  },
+  // Disc_214070: ACTOR_ADD_SHIELD on the controlled member,
+  // OnPlayerActorDamaged and ACTOR_GET_BUFF (sender = the buff receiver).
+  214070(c){
+    if(c.event.kind==='init'&&c.level(2))for(const actor of c.api.party)c.add('buffId_2_teamFire',actor,2);
+    if(c.event.kind==='shield'&&c.level()&&c.event.actor===c.main)for(const actor of c.api.party)if(fireBalance(c,actor))c.add('buffId_1_fengfeng',actor);
+    if(hit(c)&&player(c)){
+      const actor=c.event.actor,type=c.event.hit!.damageType;
+      if(c.level()&&type===2&&c.count('buffId_1_fengfeng',actor)){c.add('debuffId_1_fireSkill','boss');c.add('debuffId_1_fireNormal','boss');}
+      if(c.level(2)&&fireBalance(c,actor)&&(type===2||type===1))
+        for(const member of c.api.party)if(fireOr316(c,member))c.add(type===2?'buffId_2_skillCrit':'buffId_2_normalCrit',member,2);
+    }
+    if(c.level(3)&&c.event.kind==='buff'&&c.event.owner&&c.api.party.includes(c.event.owner)&&c.event.buff===c.value('buffId_1_fengfeng')&&c.api.actorInfo(c.event.owner).job===2)
+      for(const member of c.api.party)if(fireOr316(c,member))c.add('buffId_3_normalSkill',member,3);
+  },
+  // Disc_214071: same shield trigger; NORMAL damage by a holder of
+  // mumu gives the controlled fire member the main-skill buff.
+  214071(c){
+    if(c.event.kind==='init'&&c.level(2))for(const actor of c.api.party)if(fireOr316(c,actor))c.add('buffId_2_teamAtk',actor,2);
+    if(c.event.kind==='shield'&&c.level()&&c.event.actor===c.main)for(const actor of c.api.party)if(fireBalance(c,actor))c.add('buffId_1_mumu',actor);
+    if(hit(c,1)&&player(c)&&c.level()&&c.count('buffId_1_mumu',c.event.actor)&&mainIs(c,2))c.add('buffId_1_mainSkill',c.main);
+    if(c.event.kind==='buff'&&c.event.owner&&c.api.party.includes(c.event.owner)&&c.level()&&c.event.buff===c.value('buffId_1_mumu')&&c.api.actorInfo(c.event.owner).job===2){
+      if(c.level(2))c.add('buffId_2_mumuExtra',c.event.owner,2);
+      if(c.level(3))for(const member of c.api.party)if(fireOr316(c,member))c.add('buffId_3_fireSkill',member,3);
     }
   },
 };
