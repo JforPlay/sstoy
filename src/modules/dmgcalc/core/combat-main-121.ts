@@ -12,13 +12,12 @@ export const T121={
   FLOWER:hash('121_Flower_Damage'),EXTRA:hash('121_ExtraDamage_Trigger'),PIERCE:hash('121_Pierce_Damage'),
   P25:hash('121_P25_Debuff_Trigger'),P42:hash('121_P42_Debuff_Trigger'),
 };
-/** Members with CharacterDes Tag 316. */
-const TAG_316=new Set([121,133,134,156]);
 const FIRE=2,VANGUARD=1,BALANCE=2,SUPPORT=3;
 export const isFire121=(api:SupportCombatApi,actor:string)=>api.actorInfo(actor).element===FIRE;
-const is316=(actor:string)=>TAG_316.has(Number(actor.split('#')[0]));
+/** Members with CharacterDes Tag 316 (HasCharacterDescTag). */
+const is316=(api:SupportCombatApi,actor:string)=>Boolean(api.actorInfo(actor).tags?.includes(316));
 /** CommonHelper_12101.CheckTeamAllFireOrHuaLingLvTuan. */
-export const teamFireOr316=(api:SupportCombatApi)=>api.party.every(actor=>isFire121(api,actor)||is316(actor));
+export const teamFireOr316=(api:SupportCombatApi)=>api.party.every(actor=>isFire121(api,actor)||is316(api,actor));
 /** P11/P31: every member, then the job-class extra buff. */
 export function teamBuff121(api:SupportCombatApi,id:number,extra:number,jobs:number[]){
   for(const actor of api.party){api.buffs.add(actor,id,api.actor);if(jobs.includes(api.actorInfo(actor).job))api.buffs.add(actor,extra,api.actor);}
@@ -26,7 +25,7 @@ export function teamBuff121(api:SupportCombatApi,id:number,extra:number,jobs:num
 export const P11_JOBS=[BALANCE],P31_JOBS=[BALANCE,SUPPORT];
 /** CommonHelper_12101.AddFireVanguardHuaLingBuff_P29 (another member only). */
 export function fireVanguard121(api:SupportCombatApi){
-  return api.party.some(actor=>actor!==api.actor&&((isFire121(api,actor)&&api.actorInfo(actor).job===VANGUARD)||is316(actor)));
+  return api.party.some(actor=>actor!==api.actor&&((isFire121(api,actor)&&api.actorInfo(actor).job===VANGUARD)||is316(api,actor)));
 }
 export interface Kaede121Shared {ultGeneration:number;mainShields:string[]}
 /** Tracks shields on the controlled member (LB2). */

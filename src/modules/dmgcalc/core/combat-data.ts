@@ -6,7 +6,7 @@ export async function loadExampleCombatTables(read: (name: string) => Promise<an
     recordRules:'CombatRecords',
     badges: 'CharGemAttrValue',
     actorScales:'CombatActorScales',
-    characters: 'Character', attributes: 'Attribute', discs: 'Disc', discExtra: 'DiscExtraAttribute',
+    characters: 'Character', characterDescs: 'CharacterDes', attributes: 'Attribute', discs: 'Disc', discExtra: 'DiscExtraAttribute',
     potentialPools: 'CharPotential', potentials: 'Potential', secondarySkills: 'SecondarySkill', notes: 'SubNoteSkill',
     ranks: 'StarTowerBuildRank', effects: 'Effect', effectValues: 'EffectValue', talentGroups: 'TalentGroup', talents: 'Talent',
     skills: 'Skill', hits: 'HitDamage', buffDefinitions: 'Buff', buffValues: 'BuffValue',

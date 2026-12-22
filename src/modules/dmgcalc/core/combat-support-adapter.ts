@@ -52,9 +52,12 @@ export interface SupportCombatApi {
   reduceCooldown(seconds:number,key?:string):void;
   randomPercent():number;
   actorsByElement(element:number):string[];
-  actorInfo(actor:string):{element:number;job:number};
+  /** tags: CharacterDes Tag of the member. */
+  actorInfo(actor:string):{element:number;job:number;tags?:readonly number[]};
   ultimateReady():boolean;
   ultimateCooling?(actor:string):boolean;
+  /** The actor's ultimate SP pool (raw units). */
+  ultimateSp?():{value:number;capacity:number};
   cast(key:string):void;
   hasBuffTag(owner:string,tag:string):boolean;
   activeAction():string|null;
@@ -92,7 +95,7 @@ export interface SupportCombatAction {
   loopSeconds?:number;loopCount?:number;loopBodySeconds?:number;loopBodyIndex?:number;
   loopFinishTag?:string;
   scriptedLoop?:boolean;
-  chain?:{tag:string;until?:'activation';index?:number;enterEvent?:string;repeatSeconds?:number}[];
+  chain?:{tag:string;until?:'anticipation'|'activation'|number;index?:number;enterEvent?:string;repeatSeconds?:number}[];
 }
 export interface SupportCombatAdapter<State> {
   procFacts?(state:State):Record<string,number|boolean|string>;

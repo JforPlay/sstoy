@@ -413,6 +413,19 @@ export const character121BreakthroughRules:readonly CombatProcRule[] = [
   {id:'121:lb5',event:'party-crit',breakthrough:5,when:c=>fact(c,'element')===2,effects:[{kind:'add-buff',id:12196511,recipient:'target'}]},
 ];
 
+const bell166=combatTagHash('166MainSkillBell'),cream166=combatTagHash('166P3'),fall166=combatTagHash('166QiEFall'),clamp166=combatTagHash('P3CakeAtk');
+/** AIScript.Character._16601.ParallelScript talents. LB1 also raises the
+ * P5 flying shark chance (adapter); LB4 needs a resident assist on field. */
+export const character166BreakthroughRules:readonly CombatProcRule[] = [
+  {id:'166:lb1',event:'wind-mark-triggered',breakthrough:1,effects:[{kind:'add-buff',id:16696112}]},
+  {id:'166:lb2:init',event:'initialize',breakthrough:2,effects:[{kind:'add-buff',id:16696111}]},
+  {id:'166:lb2:bell',event:'before-own-hit',breakthrough:2,when:c=>c.tags.includes(bell166),effects:[{kind:'once',id:16696211}]},
+  {id:'166:lb2:cream',event:'before-own-hit',breakthrough:2,when:c=>c.tags.includes(cream166),effects:[{kind:'once',id:16696212}]},
+  {id:'166:lb3',event:'own-hit',breakthrough:3,when:c=>fact(c,'damageType')===2,effects:[{kind:'add-buff',id:16696311}]},
+  {id:'166:lb4',event:'before-own-hit',breakthrough:4,when:c=>(c.tags.includes(fall166)||c.tags.includes(clamp166))&&fact(c,'assistResident')===true,effects:[{kind:'once',id:16696411}]},
+  {id:'166:lb5',event:'before-own-hit',breakthrough:5,when:c=>fact(c,'eliteOrBoss')===true,effects:[{kind:'once',id:16696511}]},
+];
+
 /** Registry presence means a reviewed proc mapping, not a complete casting,
  * resource, movement, summon or potential adapter for that character. */
 export const reviewedBreakthroughRules:Readonly<Record<number,readonly CombatProcRule[]>> = {
@@ -426,5 +439,5 @@ export const reviewedBreakthroughRules:Readonly<Record<number,readonly CombatPro
   133:character133BreakthroughRules,135:character135BreakthroughRules,147:character147BreakthroughRules,150:character150BreakthroughRules,
   155:character155BreakthroughRules,156:character156BreakthroughRules,157:character157BreakthroughRules,158:character158BreakthroughRules,
   159:character159BreakthroughRules,160:character160BreakthroughRules,161:character161BreakthroughRules,
-  137:character137BreakthroughRules,162:character162BreakthroughRules,
+  137:character137BreakthroughRules,162:character162BreakthroughRules,166:character166BreakthroughRules,
 };

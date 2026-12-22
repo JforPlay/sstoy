@@ -46,6 +46,7 @@ interface CharacterTimings {
 }
 export interface ExampleCombatTables extends CombatBuildTables {
   recordRules?:Record<number,NativeRecordData>;
+  characterDescs?:Record<number,{Tag?:number[]}>;
   actorScales?:Record<number,number>;
   skills: Record<number, any>; hits: Record<number, CombatHitDefinition>;
   buffDefinitions: Record<number, ValueMetadata>; buffValues: Record<number, CombatBuffDefinition>;
@@ -284,7 +285,8 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
         while(left>1e-9){const until=Math.min(left,combo.duration);result.push({combo,until});left-=until;}return result;
       }
       return [{combo:part.enterEvent?{...combo,events:[{time:0,event:entry,occurrence:0},...combo.events]}:combo,
-        ...(part.until==='activation'?{until:combo.activationEnd}:{})}];
+        ...(part.until==='activation'?{until:combo.activationEnd}:part.until==='anticipation'?{until:combo.anticipationEnd ?? 0}
+          :typeof part.until==='number'?{until:Math.ceil(part.until*fps-1e-9)/fps}:{})}];
     }));
     if(action.reload) {
       const source=timing(Number(actor)),reloadGroup=source.reloadClips?.find(group=>group.default!=='0');
@@ -781,6 +783,7 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
       },
       chargeCount:key=>api.chargeCount(`${actor}:${key}`),
       stopWeapon:id=>{if(state.weapons?.[id]?.actor===actor)cancelWeapon(state,api,id);},
+      ultimateSp(){const pool=state.sp.ledger.pools[actor]!;return {value:pool.value,capacity:pool.capacity};},
       ultimateCooling(owner){const action=actionList.find(a=>a.id===`${owner}:ultimate`);return Boolean(action&&state.tick<(state.ready[action.cooldownKey??action.id]??0));},
       consumeCharge:key=>api.consumeCharge(`${actor}:${key}`),
       attribute:type=>readCombatAttribute(attributes(state,actor).attributes,type,tables.attributeLimits),
@@ -869,7 +872,8 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
         state.script.randomSeed=random.seed;return random.percent;
       },
       actorsByElement:element=>party.filter(id=>tables.characters[Number(id)]?.EET===element),
-      actorInfo:id=>({element:tables.characters[Number(id.split('#')[0])]?.EET ?? 0,job:tables.characters[Number(id.split('#')[0])]?.Class ?? 0}),
+      actorInfo:id=>({element:tables.characters[Number(id.split('#')[0])]?.EET ?? 0,job:tables.characters[Number(id.split('#')[0])]?.Class ?? 0,
+        tags:tables.characterDescs?.[Number(id.split('#')[0])]?.Tag ?? []}),
       ultimateReady(){
         const pool=state.sp.ledger.pools[actor]!,action=actionList.find(action=>action.id===`${actor}:ultimate`)!;
         return pool.value>=action.spCost && state.tick>=(state.ready[action.cooldownKey ?? action.id] ?? 0);

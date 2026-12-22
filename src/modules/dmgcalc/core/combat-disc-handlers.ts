@@ -22,9 +22,8 @@ const residentTick=(c:DiscContext,element:number,job:number,period:number,callba
     if(c.api.time+1e-8>=next){callback(actor);c.set(key,next+period);}
   }
 };
-/** Members with CharacterDes Tag 316. */
-const TAG_316=new Set([121,133,134,156]);
-const fireOr316=(c:DiscContext,actor:string)=>is(c,2,actor)||TAG_316.has(Number(actor.split('#')[0]));
+/** Fire members or members with CharacterDes Tag 316 (HasCharacterDescTag). */
+const fireOr316=(c:DiscContext,actor:string)=>is(c,2,actor)||Boolean(c.api.actorInfo(actor).tags?.includes(316));
 const fireBalance=(c:DiscContext,actor:string)=>is(c,2,actor)&&c.api.actorInfo(actor).job===2;
 const fateRecord:DiscHandler=c=>{
   const id=c.record.id,extra=id===214023?'buff_1_extra':'buff_1_extraDmg';
@@ -434,5 +433,44 @@ export const combatDiscHandlers:Record<number,DiscHandler>={
       if(c.level(2))c.add('buffId_2_mumuExtra',c.event.owner,2);
       if(c.level(3))for(const member of c.api.party)if(fireOr316(c,member))c.add('buffId_3_fireSkill',member,3);
     }
+  },
+  // Disc_214072: the controlled wind member's skill/ultimate hits stack
+  // shengDan on the target; 10 stacks hold the wind damage debuff and 20
+  // stacks raise any wind member's skill crit damage.
+  214072(c){
+    const shengDan=c.value('buffId_1_shengDan');
+    if(c.level()){
+      if(hit(c)&&c.event.actor===c.main&&mainIs(c,4)&&[2,3].includes(c.event.hit!.damageType))c.add('buffId_1_shengDan','boss');
+      if(before(c,2)&&player(c)&&is(c,4)&&c.count('buffId_1_shengDan','boss')>=c.value('shengDanThreshold_20'))c.once('onceId_1_critDmg');
+      if(c.event.kind==='mark'&&c.event.element===4&&c.event.variant===2&&c.event.actor===c.main)c.add('buffId_1_critRate');
+      if(c.event.kind==='buff'&&c.event.owner==='boss'&&c.event.buff===shengDan
+        &&c.count('buffId_1_shengDan','boss')>=c.value('shengDanThreshold_10')&&!c.count('buffId_1_windDmgUp','boss'))c.add('buffId_1_windDmgUp','boss');
+      if(c.event.kind==='remove'&&c.event.owner==='boss'&&c.event.buff===shengDan
+        &&c.count('buffId_1_shengDan','boss')<c.value('shengDanThreshold_10')&&c.count('buffId_1_windDmgUp','boss'))c.remove('buffId_1_windDmgUp','boss');
+    }
+    if(c.level(2)&&c.event.kind==='end'&&c.event.slot===2&&c.event.actor===c.main&&mainIs(c,4))c.add('buffId_2_xiaoHe',c.main,2);
+    if(c.level(2)&&c.level(3)&&c.event.kind==='buff'&&c.event.owner===c.main&&c.event.buff===c.value('buffId_2_xiaoHe',2)){
+      for(const actor of c.api.party)if(is(c,4,actor))c.add('buffId_3_windAtk',actor,3);
+      c.add('buffId_3_xiaoHeExtra',c.main,3);
+    }
+  },
+  // Disc_214073: the controlled wind member's skill/ultimate hits stack
+  // heHe; at max stacks the wind team (and wind vanguards with lane 3)
+  // hold their buffs, and lane 2 scales its normal/skill hits per stack.
+  214073(c){
+    if(!c.level())return;
+    const heHe=c.value('buffId_1_heHe'),windVanguard=(actor:string)=>is(c,4,actor)&&c.api.actorInfo(actor).job===1;
+    if(hit(c)&&c.event.actor===c.main&&mainIs(c,4)&&[2,3].includes(c.event.hit!.damageType))c.add('buffId_1_heHe');
+    if(c.event.kind==='buff'&&c.event.owner===c.main&&c.event.buff===heHe&&max(c,'buffId_1_heHe'))
+      for(const actor of c.api.party){
+        if(is(c,4,actor))c.add('buffId_1_teamWindSkill',actor);
+        if(c.level(3)&&windVanguard(actor))c.add('buffId_3_vanguardUlt',actor,3);
+      }
+    if(c.event.kind==='remove'&&c.event.owner===c.main&&c.event.buff===heHe&&!max(c,'buffId_1_heHe'))
+      for(const actor of c.api.party){
+        if(is(c,4,actor))c.remove('buffId_1_teamWindSkill',actor);
+        if(c.level(3)&&windVanguard(actor))c.remove('buffId_3_vanguardUlt',actor,3);
+      }
+    if(c.level(2)&&before(c)&&c.event.actor===c.main&&[1,2].includes(c.event.hit!.damageType))c.once('onceId_2_perStack',2,c.count('buffId_1_heHe'));
   },
 };
