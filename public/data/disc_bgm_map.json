@@ -1390,6 +1390,28 @@
       112
     ]
   },
+  "214025": {
+    "VoFile": "outfit_4025",
+    "StateId": 600563436,
+    "StateIdInHeader": true,
+    "Wems": [
+      810417967,
+      308305838
+    ],
+    "WemsExist": [
+      810417967,
+      308305838
+    ],
+    "VoLoop1": 120.0,
+    "VoBegin2": 1.5,
+    "VoLoop2": 48.0,
+    "VoName1": "DiscIP.214025.1",
+    "VoName2": "DiscIP.214025.2",
+    "CharId": [
+      107,
+      132
+    ]
+  },
   "214026": {
     "VoFile": "outfit_4026",
     "StateId": 600563439,
@@ -1558,6 +1580,46 @@
     "CharId": [
       118,
       149
+    ]
+  },
+  "214034": {
+    "VoFile": "outfit_4034",
+    "StateId": 583785842,
+    "StateIdInHeader": true,
+    "Wems": [
+      366433945
+    ],
+    "WemsExist": [
+      366433945
+    ],
+    "VoLoop1": 121.5,
+    "VoBegin2": null,
+    "VoLoop2": 12.0,
+    "VoName1": "DiscIP.214034.1",
+    "VoName2": "DiscIP.214034.2",
+    "CharId": [
+      147
+    ]
+  },
+  "214035": {
+    "VoFile": "outfit_4035",
+    "StateId": 583785843,
+    "StateIdInHeader": true,
+    "Wems": [
+      875542326,
+      754989750
+    ],
+    "WemsExist": [
+      875542326,
+      754989750
+    ],
+    "VoLoop1": 91.429,
+    "VoBegin2": null,
+    "VoLoop2": 15.238,
+    "VoName1": "DiscIP.214035.1",
+    "VoName2": "DiscIP.214035.2",
+    "CharId": [
+      150
     ]
   },
   "214036": {
@@ -2077,19 +2139,79 @@
       112
     ]
   },
+  "214063": {
+    "VoFile": "outfit_4063",
+    "StateId": 667673878,
+    "StateIdInHeader": false,
+    "Wems": [
+      211857763
+    ],
+    "WemsExist": [
+      211857763
+    ],
+    "VoLoop1": 94.957,
+    "VoBegin2": null,
+    "VoLoop2": 29.217,
+    "VoName1": "DiscIP.214063.1",
+    "VoName2": "DiscIP.214063.2",
+    "CharId": null
+  },
+  "214064": {
+    "VoFile": "outfit_4064",
+    "StateId": 667673873,
+    "StateIdInHeader": false,
+    "Wems": [
+      264385176
+    ],
+    "WemsExist": [
+      264385176
+    ],
+    "VoLoop1": 131.143,
+    "VoBegin2": null,
+    "VoLoop2": 13.714,
+    "VoName1": "DiscIP.214064.1",
+    "VoName2": "DiscIP.214064.2",
+    "CharId": [
+      114,
+      112,
+      111,
+      103
+    ]
+  },
+  "214065": {
+    "VoFile": "outfit_4065",
+    "StateId": 667673872,
+    "StateIdInHeader": false,
+    "Wems": [
+      288513747
+    ],
+    "WemsExist": [
+      288513747
+    ],
+    "VoLoop1": 103.187,
+    "VoBegin2": null,
+    "VoLoop2": 14.884,
+    "VoName1": "DiscIP.214065.1",
+    "VoName2": "DiscIP.214065.2",
+    "CharId": [
+      125,
+      130,
+      127
+    ]
+  },
   "214066": {
     "VoFile": "outfit_4066",
     "StateId": 667673875,
     "StateIdInHeader": false,
     "Wems": [
-      670838710
+      675818857
     ],
     "WemsExist": [
-      670838710
+      675818857
     ],
-    "VoLoop1": 236.364,
+    "VoLoop1": 234.545,
     "VoBegin2": null,
-    "VoLoop2": 236.364,
+    "VoLoop2": 234.545,
     "VoName1": "DiscIP.214066.1",
     "VoName2": "DiscIP.214066.2",
     "CharId": [
@@ -2108,7 +2230,7 @@
     ],
     "VoLoop1": 197.5,
     "VoBegin2": null,
-    "VoLoop2": 14.333,
+    "VoLoop2": 13.333,
     "VoName1": "DiscIP.214067.1",
     "VoName2": "DiscIP.214067.2",
     "CharId": [
@@ -2163,9 +2285,9 @@
     "WemsExist": [
       379441973
     ],
-    "VoLoop1": 139.53,
+    "VoLoop1": 151.714,
     "VoBegin2": null,
-    "VoLoop2": 20.307,
+    "VoLoop2": 27.429,
     "VoName1": "DiscIP.214070.1",
     "VoName2": "DiscIP.214070.2",
     "CharId": [
@@ -2182,9 +2304,9 @@
     "WemsExist": [
       191820588
     ],
-    "VoLoop1": 140.53,
+    "VoLoop1": 97.864,
     "VoBegin2": null,
-    "VoLoop2": 21.307,
+    "VoLoop2": 18.641,
     "VoName1": "DiscIP.214071.1",
     "VoName2": "DiscIP.214071.2",
     "CharId": [
@@ -2192,6 +2314,46 @@
       133,
       134,
       156
+    ]
+  },
+  "214072": {
+    "VoFile": "outfit_4072",
+    "StateId": 650896288,
+    "StateIdInHeader": false,
+    "Wems": [
+      31262335
+    ],
+    "WemsExist": [
+      31262335
+    ],
+    "VoLoop1": 157.44,
+    "VoBegin2": null,
+    "VoLoop2": 15.36,
+    "VoName1": "DiscIP.214072.1",
+    "VoName2": "DiscIP.214072.2",
+    "CharId": [
+      166
+    ]
+  },
+  "214073": {
+    "VoFile": "outfit_4073",
+    "StateId": 650896289,
+    "StateIdInHeader": false,
+    "Wems": [
+      407716971
+    ],
+    "WemsExist": [
+      407716971
+    ],
+    "VoLoop1": 132.174,
+    "VoBegin2": null,
+    "VoLoop2": 27.826,
+    "VoName1": "DiscIP.214073.1",
+    "VoName2": "DiscIP.214073.2",
+    "CharId": [
+      166,
+      133,
+      125
     ]
   }
 }
