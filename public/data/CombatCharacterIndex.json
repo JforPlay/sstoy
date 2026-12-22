@@ -501,6 +501,17 @@
       "missingBundles": [],
       "readWarnings": 0,
       "schemaRecoveries": 0
+    },
+    "166": {
+      "id": 166,
+      "nameKey": "Character.166.1",
+      "name": "나즈나(이브)",
+      "path": "combat/166.json",
+      "sha256": "e74208b56ea492bae94ac34dda11dfbf6b2151372cde8933de29e61a57b32645",
+      "timelines": 16,
+      "missingBundles": [],
+      "readWarnings": 0,
+      "schemaRecoveries": 0
     }
   }
 }
