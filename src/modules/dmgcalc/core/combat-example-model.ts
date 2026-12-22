@@ -385,8 +385,18 @@ export function createExampleCombatModel(example: CombatBuildExample, tables: Ex
   function recordConditions(state:CombatRuntimeState,actor:string,event?:DiscEvent):CombatConditionContext{
     const buffs=(owner:string)=>Object.values(state.buffs).filter(buff=>buff.owner===owner&&(buff.expires===null||buff.expires>time(state))).map(buff=>({id:buff.id,group:Number((tables.buffDefinitions[buff.id] as any)?.GroupId??0),stacks:buff.stacks,
       tags:Object.entries(tables.buffDefinitions[buff.id]??{}).filter(([key])=>key.startsWith('BuffTag')).map(([,value])=>Number(value))}));
-    const actors:ConditionActor[]=party.map(id=>({id,player:true,main:id===main,hp:1,hpFraction:1,element:tables.characters[Number(id)]!.EET??0,job:tables.characters[Number(id)]!.Class??0,faction:0,active:combatActorPresent(state,id,main,time(state)),broken:false,spPercent:0,buffs:buffs(id)}));
-    actors.push({id:'boss',player:false,main:false,hp:state.boss?.hp??1,hpFraction:state.boss?state.boss.hp/state.boss.maxHp:1,element:0,job:0,faction:0,active:true,broken:Boolean(state.boss&&state.boss.brokenUntil>time(state)),spPercent:0,buffs:buffs('boss'),monsterEpic:2});
+    // Member facts as in hit conditions; HP stays a full-HP placeholder because
+    // reading attributes here would re-enter record evaluation.
+    const actors:ConditionActor[]=party.map(id=>{
+      const character=tables.characters[Number(id)]!,pool=state.sp.ledger.pools[id]!;
+      return {id,player:true,main:id===main,hp:1,hpFraction:1,
+        element:character.EET??0,job:character.Class??0,faction:character.Faction??0,active:combatActorPresent(state,id,main,time(state)),broken:false,
+        spPercent:pool.capacity?pool.value/pool.capacity*100:0,buffs:buffs(id),shield:combatShieldTotal(state.shields??{},id,time(state))};
+    });
+    // Same raid-boss facts as hit conditions and weapon targets (element, faction, epic level, weak elements).
+    actors.push({id:'boss',player:false,main:false,hp:state.boss?.hp??1,hpFraction:state.boss?state.boss.hp/state.boss.maxHp:1,
+      element:tables.bossTables.adjustments[boss.monsterId]?.EET ?? 0,job:0,faction:tables.bossTables.monsters[boss.monsterId]?.Faction ?? 0,
+      active:true,broken:Boolean(state.boss&&state.boss.brokenUntil>time(state)),spPercent:0,buffs:buffs('boss'),monsterEpic:tables.bossTables.monsters[boss.monsterId]?.EpicLv,weakElements:boss.weakElements});
     const summons=Object.entries(state.summons??{}).filter(([,s])=>s.alive).map(([id,s])=>({actor:id,owner:s.owner,friendly:true}));
     for(const summon of summons){const owner=actors.find(a=>a.id===summon.owner)!;actors.push({...owner,id:summon.actor,player:false,main:false,buffs:buffs(summon.actor)});}
     return {owner:actor,source:actor,enemy:'boss',actors,summons,
