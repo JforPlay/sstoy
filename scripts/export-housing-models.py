@@ -183,6 +183,9 @@ class Converter:
         control = texture_image(textures.get('_Control'))
         if control is None:
             return None
+        # Materials that keep only splat normal maps fall back to the base color.
+        if not any(textures.get(f'_Splat{channel + 1}', {}).get('m_Texture', {}).get('m_PathID') for channel in range(4)):
+            return None
         resolution = 2048
         # Control-map alpha is a fourth weight, not transparency. RGBA resize would
         # premultiply away RGB weights where alpha is zero.
@@ -260,6 +263,10 @@ class Converter:
                 renderer = self.prepare_renderer(obj.read())
                 go = read(renderer.m_GameObject)
                 if not go or not self.renderer_allowed(renderer, go):
+                    continue
+                # Effect planes are identified by their fx_dorm material even when the object has a generic name.
+                materials = [read(pointer) for pointer in renderer.m_Materials]
+                if materials and all(material and material.m_Name.lower().startswith('fx_dorm') for material in materials):
                     continue
                 if not self.prefab and go.m_Name in ('Sphere', 'Cylinder', 'Cylinder (2)'):
                     continue
