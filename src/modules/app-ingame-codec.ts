@@ -7,6 +7,13 @@
  * - Per-slot body: MSB-first bitstream of specific (1 bit each), normal (3 bits each),
  *   common (3 bits each), in the array order of CharPotential.json.
  * - Trailing byte is zero-padded.
+ * - Optional extension (PlayerBuildData.PackShareCode), starting at the byte
+ *   after the potential body: magic 0xB7 (8 bits), six disc IDs (32 bits each,
+ *   main1..3 then sub1..3, 0 = empty), note kind count (8 bits), then per note
+ *   ID (32 bits) + count (8 bits) in ascending ID order. Note counts are build
+ *   totals, sub disc notes included. A preference block (magic 0xC5 + bits)
+ *   may follow; it is skipped. Without the 0xB7 magic the extension is ignored,
+ *   as in UnPackShareCode.
  * - Base64: encoder emits standard alphabet (`+`/`/`) with `=` padding, because the
  *   patched game rejects any non-standard character (playerpotentialpreselectiondata.lua
  *   :119-122) and the import UI strips `-`/`_` on paste (importpreselectionctrl.lua:63).
@@ -23,6 +30,10 @@
 export interface IngameCodePayload {
   /** [master, assist1, assist2] — order fixed by the wire format */
   slots: [SlotPayload, SlotPayload, SlotPayload];
+  /** Extension: disc IDs [main1, main2, main3, sub1, sub2, sub3], 0 = empty. */
+  discs?: number[];
+  /** Extension: total note counts by note ID (1..255). */
+  notes?: Record<number, number>;
 }
 
 export interface SlotPayload {
@@ -53,6 +64,7 @@ export type DecodeResult =
 
 export type DecodeError =
   | 'invalid_base64'
+  | 'incomplete_extension'
   | 'too_short'
   | 'wrong_payload_length'
   | 'unknown_char'
@@ -105,7 +117,28 @@ export function encodeIngameCode(
     for (const lvl of slot.commonLevels) writer.writeBits(lvl & 7, 3);
   }
 
+  if (payload.discs || payload.notes) writeExtension(writer, payload);
+
   return base64Encode(writer.finish());
+}
+
+const SHARE_EXT_MAGIC = 0xb7;
+
+/** PlayerBuildData.PackShareCodeImpl; the potential body is byte-aligned first. */
+function writeExtension(writer: BitWriter, payload: IngameCodePayload): void {
+  writer.alignToByte();
+  writer.writeBits(SHARE_EXT_MAGIC, 8);
+  for (let i = 0; i < 6; i++) writer.writeBits((payload.discs?.[i] ?? 0) >>> 0, 32);
+  const notes = Object.entries(payload.notes ?? {})
+    .map(([id, count]) => ({ id: Number(id), count: Math.min(255, Math.floor(count)) }))
+    .filter((note) => note.count > 0)
+    .sort((a, b) => a.id - b.id);
+  if (notes.length > 255) throw new Error('encodeIngameCode: more than 255 note kinds');
+  writer.writeBits(notes.length, 8);
+  for (const note of notes) {
+    writer.writeBits(note.id >>> 0, 32);
+    writer.writeBits(note.count, 8);
+  }
 }
 
 export function decodeIngameCode(
@@ -154,10 +187,6 @@ export function decodeIngameCode(
   if (remaining < expectedBits) {
     return { ok: false, reason: 'wrong_payload_length' };
   }
-  // Allow up to 7 trailing pad bits; anything >= 8 extra bits of slack is wrong.
-  if (remaining - expectedBits >= 8) {
-    return { ok: false, reason: 'wrong_payload_length' };
-  }
 
   // Read per-slot body.
   const slots: SlotPayload[] = [];
@@ -186,15 +215,63 @@ export function decodeIngameCode(
     slots.push({ charId: charIds[i]!, specificOn, normalLevels, commonLevels });
   }
 
-  // Verify trailing bits are all zero (defensive; game always zero-pads).
-  if (!reader.tailIsAllZero()) {
+  // Verify the potential body's pad bits are zero (defensive; game always zero-pads).
+  if (!reader.padIsAllZero()) {
     return { ok: false, reason: 'wrong_payload_length' };
   }
 
-  return {
-    ok: true,
-    payload: { slots: slots as [SlotPayload, SlotPayload, SlotPayload] },
-  };
+  const payload: IngameCodePayload = { slots: slots as [SlotPayload, SlotPayload, SlotPayload] };
+  if (reader.remainingBits() === 0) return { ok: true, payload };
+
+  // PlayerBuildData.UnPackShareCode: no magic means no extension; a magic with
+  // missing disc or note data fails the whole code.
+  if (reader.readBits(8) !== SHARE_EXT_MAGIC) return { ok: true, payload };
+  if (reader.remainingBits() < 6 * 32 + 8) return { ok: false, reason: 'incomplete_extension' };
+  const discs: number[] = [];
+  for (let i = 0; i < 6; i++) discs.push(reader.readBits(32) >>> 0);
+  const kinds = reader.readBits(8);
+  if (reader.remainingBits() < kinds * 40) return { ok: false, reason: 'incomplete_extension' };
+  const notes: Record<number, number> = {};
+  for (let i = 0; i < kinds; i++) {
+    const id = reader.readBits(32) >>> 0;
+    notes[id] = reader.readBits(8);
+  }
+  return { ok: true, payload: { ...payload, discs, notes } };
+}
+
+export interface SubNotePromoteRow {
+  GroupId: number;
+  Phase?: number;
+  SubNoteSkills: string;
+}
+
+/**
+ * Splits a code's total note counts into sub disc phases and directly acquired
+ * notes. The code does not carry sub disc phases, so each sub slot in order takes
+ * the highest phase whose note contribution still fits in the remaining totals;
+ * the rest stays as acquired notes, keeping every total equal to the code.
+ */
+export function splitIngameCodeNotes(
+  totals: Record<number, number>,
+  subNoteGroups: Array<number | null>,
+  promoteRows: SubNotePromoteRow[]
+): { phases: number[]; acquired: Record<number, number> } {
+  const remaining: Record<number, number> = { ...totals };
+  const phases = subNoteGroups.map((group) => {
+    if (!group) return 0;
+    const rows = promoteRows
+      .filter((row) => row.GroupId === group)
+      .map((row) => ({ phase: row.Phase ?? 0, notes: JSON.parse(row.SubNoteSkills) as Record<string, number> }))
+      .sort((a, b) => b.phase - a.phase);
+    if (!rows.length) return 0;
+    const fit = rows.find((row) => Object.entries(row.notes).every(([id, n]) => (remaining[Number(id)] ?? 0) >= n))
+      ?? rows[rows.length - 1]!;
+    for (const [id, n] of Object.entries(fit.notes)) remaining[Number(id)] = (remaining[Number(id)] ?? 0) - n;
+    return fit.phase;
+  });
+  const acquired: Record<number, number> = {};
+  for (const [id, n] of Object.entries(remaining)) if (n > 0) acquired[Number(id)] = n;
+  return { phases, acquired };
 }
 
 // =============================================================================
@@ -221,6 +298,15 @@ class BitWriter {
         this.currentByte = 0;
         this.bitsFilled = 0;
       }
+    }
+  }
+
+  /** Zero-pads the current byte, as the potential body does before the extension. */
+  alignToByte(): void {
+    if (this.bitsFilled > 0) {
+      this.bytes.push(this.currentByte);
+      this.currentByte = 0;
+      this.bitsFilled = 0;
     }
   }
 
@@ -270,13 +356,10 @@ class BitReader {
     return this.bytes.length * 8 - this.bitOffset;
   }
 
-  /** True if every remaining bit is 0. Used to validate trailing zero-pad. */
-  tailIsAllZero(): boolean {
-    while (this.remainingBits() > 0) {
-      const n = Math.min(8, this.remainingBits());
-      if (this.readBits(n) !== 0) return false;
-    }
-    return true;
+  /** True if the rest of the current byte is 0, consuming it. Used to validate zero-pad. */
+  padIsAllZero(): boolean {
+    const pad = (8 - (this.bitOffset & 7)) & 7;
+    return pad === 0 || this.readBits(pad) === 0;
   }
 }
 

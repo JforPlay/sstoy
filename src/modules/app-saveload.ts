@@ -37,7 +37,8 @@
 
 import { fetchJSON, log, onLanguageChange, showToast } from '../shared';
 import { GameData } from '../shared/game-data';
-import { encodeIngameCode, decodeIngameCode } from './app-ingame-codec';
+import { encodeIngameCode, decodeIngameCode, splitIngameCodeNotes } from './app-ingame-codec';
+import type { SubNotePromoteRow } from './app-ingame-codec';
 import type { IngameCodePayload, SlotPayload, CharSchemas } from './app-ingame-codec';
 import type { Position, MainTab, PotentialMark, Disc } from '../types';
 import * as LZString from 'lz-string';
@@ -687,7 +688,9 @@ function refreshAllDisplays(): void {
  * then common IDs where commonLevels[i] >= 1. Master slot reads Master* arrays;
  * assists read Assist* arrays. Common is shared.
  *
- * Discs, skill levels, marks, build memo: all cleared (wipe-and-replace semantics).
+ * Discs and notes come from the code's extension when present (sub disc phases
+ * reconstructed by splitIngameCodeNotes); otherwise they are cleared like skill
+ * levels, marks and the build memo (wipe-and-replace semantics).
  */
 function buildSyntheticBuildDataFromPayload(payload: IngameCodePayload): BuildData {
   const positionKeys: Array<'m' | 'a1' | 'a2'> = ['m', 'a1', 'a2'];
@@ -759,9 +762,44 @@ function buildSyntheticBuildDataFromPayload(payload: IngameCodePayload): BuildDa
     n: window.i18n?.t('ingameCode.defaultBuildName') || 'From in-game code',
     m: '', // memo wiped
     c,
-    d: null, // discs wiped (restoreDiscsData rebuilds defaults)
-    nt: null, // notes wiped
+    ...ingameDiscAndNoteData(payload),
   };
+}
+
+/** Disc slots in the code's extension order. */
+const INGAME_DISC_SLOTS = ['main1', 'main2', 'main3', 'sub1', 'sub2', 'sub3'] as const;
+
+/** Discs and notes of a decoded code; null (wiped) when the code has no extension. */
+function ingameDiscAndNoteData(payload: IngameCodePayload): Pick<BuildData, 'd' | 'nt'> {
+  if (!payload.discs) return { d: null, nt: null };
+  const discs = GameData.discs as Record<string, { SubNoteSkillGroupId?: number }> | undefined;
+  const selected: Record<string, number> = {};
+  INGAME_DISC_SLOTS.forEach((slot, i) => {
+    const id = payload.discs![i] ?? 0;
+    if (id) selected[slot] = id;
+  });
+  const subGroups = INGAME_DISC_SLOTS.slice(3).map((slot) =>
+    selected[slot] ? discs?.[selected[slot]!]?.SubNoteSkillGroupId ?? null : null
+  );
+  const promoteRows = Object.values((GameData.subNoteSkillPromote ?? {}) as Record<string, SubNotePromoteRow>);
+  const { phases, acquired } = splitIngameCodeNotes(payload.notes ?? {}, subGroups, promoteRows);
+  const growth: Record<string, number> = {};
+  phases.forEach((phase, i) => {
+    if (phase) growth[INGAME_DISC_SLOTS[i + 3]!] = phase;
+  });
+  return {
+    d: { s: selected, l: {}, g: growth },
+    nt: { r: [], a: Object.fromEntries(Object.entries(acquired).map(([id, n]) => [String(id), n])) },
+  };
+}
+
+/** UnPackShareCode rejects unknown disc or note IDs; returns the first one. */
+function findUnknownIngameIds(payload: IngameCodePayload): { kind: 'disc' | 'note'; id: number } | null {
+  const discs = (GameData.discs ?? {}) as Record<string, unknown>;
+  const notes = (GameData.subNoteSkills ?? {}) as Record<string, unknown>;
+  for (const id of payload.discs ?? []) if (id && !discs[id]) return { kind: 'disc', id };
+  for (const id of Object.keys(payload.notes ?? {})) if (!notes[id]) return { kind: 'note', id: Number(id) };
+  return null;
 }
 
 /**
@@ -1773,8 +1811,20 @@ function buildExportCode(): BuiltExportResult {
     slotsOut.push({ charId, specificOn, normalLevels, commonLevels });
   }
 
+  // Extension as PackShareCodeByGenerator: selected discs and total notes
+  // (sub disc contributions plus acquired notes).
+  const selectedDiscs = (window.discsState?.selectedDiscs || {}) as Record<string, { Id?: number } | null>;
+  const discs = INGAME_DISC_SLOTS.map((slot) => selectedDiscs[slot]?.Id ?? 0);
+  const notes: Record<number, number> = {};
+  const fromSubDiscs = window.calculateNotesFromSubDiscs ? window.calculateNotesFromSubDiscs() : {};
+  const acquired = window.discsState?.acquiredNotes || {};
+  for (const id of new Set([...Object.keys(fromSubDiscs), ...Object.keys(acquired)])) {
+    const total = (fromSubDiscs[id] || 0) + (acquired[id] || 0);
+    if (total > 0) notes[Number(id)] = total;
+  }
+
   const code = encodeIngameCode(
-    { slots: slotsOut as [SlotPayload, SlotPayload, SlotPayload] },
+    { slots: slotsOut as [SlotPayload, SlotPayload, SlotPayload], discs, notes },
     schemas,
     6
   );
@@ -2104,6 +2154,7 @@ function handleSaveLoadAction(element: HTMLElement, action: string): void {
           wrong_payload_length: { key: 'ingameCode.err.wrongLength', fallback: 'Code format does not match. Check the data version.' },
           unknown_char: { key: 'ingameCode.err.unknownChar', fallback: 'Unknown character ID: {id}' },
           level_out_of_range: { key: 'ingameCode.err.levelOutOfRange', fallback: 'Potential level value is invalid.' },
+          incomplete_extension: { key: 'ingameCode.err.incompleteExtension', fallback: 'Disc or note data in the code is incomplete.' },
         };
         const entry = keyMap[result.reason]!;
         let msg = window.i18n?.t(entry.key) || entry.fallback;
@@ -2111,6 +2162,14 @@ function handleSaveLoadAction(element: HTMLElement, action: string): void {
           msg = msg.replace('{id}', result.detail);
         }
         showToast(msg, 'error');
+        break;
+      }
+
+      const unknown = findUnknownIngameIds(result.payload);
+      if (unknown) {
+        const key = unknown.kind === 'disc' ? 'ingameCode.err.unknownDisc' : 'ingameCode.err.unknownNote';
+        const fallback = unknown.kind === 'disc' ? 'Unknown disc ID: {id}' : 'Unknown note ID: {id}';
+        showToast((window.i18n?.t(key) || fallback).replace('{id}', String(unknown.id)), 'error');
         break;
       }
 

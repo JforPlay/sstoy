@@ -946,18 +946,18 @@ function updatePotentialsDisplay(position: Position): void {
   // Determine which potentials to show based on position
   const isMaster = position === 'master';
 
-  // Get potential IDs
-  const specificPotentials = isMaster
+  // Get potential IDs (copies: the game data order is the in-game code's bit order)
+  const specificPotentials = [...(isMaster
     ? (charPotential.MasterSpecificPotentialIds || [])
-    : (charPotential.AssistSpecificPotentialIds || []);
+    : (charPotential.AssistSpecificPotentialIds || []))];
 
-  const normalPotentials = isMaster
+  const normalPotentials = [...(isMaster
     ? (charPotential.MasterNormalPotentialIds || [])
-    : (charPotential.AssistNormalPotentialIds || []);
+    : (charPotential.AssistNormalPotentialIds || []))];
 
-  const commonPotentials = charPotential.CommonPotentialIds || [];
+  const commonPotentials = [...(charPotential.CommonPotentialIds || [])];
 
-  // Sort all potential arrays by ID
+  // Sort the displayed potentials by ID
   specificPotentials.sort((a: number, b: number) => a - b);
   normalPotentials.sort((a: number, b: number) => a - b);
   commonPotentials.sort((a: number, b: number) => a - b);
