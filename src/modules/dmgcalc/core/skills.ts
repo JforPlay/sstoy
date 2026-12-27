@@ -100,42 +100,6 @@ export function getSkillData(
   };
 }
 
-/**
- * Legacy compatibility wrapper used by calc.ts.
- * Returns an extended object with `effects`, `skillLevel`, `skillIconBg`,
- * `otherParams`, and `buffs` fields that calc.ts still references.
- */
-export function fetchSkillData(
-  skillType: SkillType,
-  character: 'master' | 'assist1' | 'assist2' = 'master'
-): (SkillParameterData & { effects: any[]; skillLevel: number; skillIconBg: string; otherParams: any; buffs: any[] }) | null {
-  const charObj = window.state?.party?.[character];
-  if (!charObj || typeof charObj === 'string') return null;
-
-  const charId = charObj.id;
-  const charData = GameData.characters?.[charId];
-  if (!charData) return null;
-
-  const field = SKILL_TYPE_TO_FIELD[skillType];
-  const skillId = (charData as any)[field] as number | undefined;
-  if (!skillId) return null;
-
-  // Resolve current skill level from app state
-  const skillLevel = window.state?.skillLevels?.[character]?.[skillId] || 1;
-
-  const data = getSkillData(charId, skillType, skillLevel);
-  if (!data) return null;
-
-  // Extend with legacy fields that calc.ts uses
-  return {
-    ...data,
-    effects: data.effectParams,   // calc.ts accesses .effects
-    buffs: data.buffParams,       // calc.ts accesses .buffs
-    skillLevel,                   // calc.ts accesses .skillLevel
-    skillIconBg: '',              // calc.ts may reference .skillIconBg
-    otherParams: {},              // calc.ts may reference .otherParams
-  };
-}
 
 /**
  * Aggregate slotDmg multiplier from effect parameters.

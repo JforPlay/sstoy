@@ -115,21 +115,6 @@ export interface HitDamageEntry {
   energyCharge?: number;
 }
 
-export interface LimitBreakDataPoint {
-  limitBreak: number;
-  level: number;
-  totalDamage: number;
-  statsContribution: number;
-  buffsContribution: number;
-  percentGain: number;
-}
-
-export interface LimitBreakAnalysis {
-  skillType: SkillType;
-  dataPoints: LimitBreakDataPoint[];
-  chartData: any;
-}
-
 export interface SkillParameterData {
   skillId: number;
   skillName: string;

@@ -95,57 +95,6 @@ export function getPotentialStatBonuses(position: Position): PotentialStatSource
 }
 
 // =============================================================================
-// LEGACY EXPORTS (for backward compatibility with stats.ts)
-// =============================================================================
-
-/**
- * Parse potential effects for all party positions.
- * Returns an array that convertPotentialEffectsToStatSources can consume.
- */
-export function parseAllPartyPotentialEffects(): any[] {
-  const all: any[] = [];
-  const positions: Position[] = ['master', 'assist1', 'assist2'];
-
-  for (const pos of positions) {
-    const sources = getPotentialStatBonuses(pos);
-    if (sources.length > 0) {
-      all.push({
-        character: pos,
-        effects: sources.map((s) => ({
-          statKey: s.statKey,
-          value: s.value,
-          source: s.name,
-        })),
-      });
-    }
-  }
-
-  return all;
-}
-
-/**
- * Convert potential effects array to stat sources for aggregation.
- */
-export function convertPotentialEffectsToStatSources(
-  potentialEffects: any[]
-): Array<{ statKey: string; source: string; value: number; character: Position }> {
-  const result: Array<{ statKey: string; source: string; value: number; character: Position }> = [];
-
-  for (const pot of potentialEffects) {
-    for (const effect of pot.effects) {
-      result.push({
-        statKey: effect.statKey,
-        source: effect.source,
-        value: effect.value,
-        character: pot.character,
-      });
-    }
-  }
-
-  return result;
-}
-
-// =============================================================================
 // PARAM PARSING
 // =============================================================================
 

@@ -7,7 +7,6 @@
  */
 
 import { GameData } from '@/shared/game-data';
-import type { Position } from '../types';
 
 // =============================================================================
 // EFFECT TYPE CATEGORIZATION
@@ -298,83 +297,4 @@ export function parseEffectById(effectId: number | string): ParsedEffect | null 
     value,
     raw: effectData
   };
-}
-
-// =============================================================================
-// BUFF → EFFECT CHAIN PARSING
-// =============================================================================
-
-/**
- * Parse buff parameter from potential
- * Format: "BuffValue,NoLevel,{buffId},Time,10K"
- *
- * Returns the buff with all its effects parsed
- */
-export function parseBuffParameter(
-  paramStr: string,
-  level: number
-): ParsedBuff | null {
-  const parts = paramStr.split(',');
-  if (parts.length < 3) return null;
-
-  const fileType = parts[0];
-  const levelType = parts[1];
-  const baseIdStr = parts[2];
-
-  if (!fileType || !levelType || !baseIdStr) return null;
-
-  // Normalize file type
-  const normalizedFileType = fileType.toLowerCase().trim();
-  if (normalizedFileType !== 'buffvalue' && normalizedFileType !== 'buff') {
-    return null;
-  }
-
-  // Calculate actual buff ID based on level type
-  let buffId = baseIdStr;
-  if (levelType === 'LevelUp') {
-    const baseId = parseInt(baseIdStr, 10);
-    if (!isNaN(baseId)) {
-      buffId = String(baseId + (level * 10));
-    }
-  }
-
-  return parseBuffById(buffId);
-}
-
-/**
- * Get all stat modifications from a buff's effects
- * Filters to only STAT_MODIFICATION and ON_HIT effects
- */
-export function getStatModificationsFromBuff(
-  buff: ParsedBuff
-): Array<{ statKey: string; value: number; isOnHit: boolean }> {
-  const mods: Array<{ statKey: string; value: number; isOnHit: boolean }> = [];
-
-  buff.effects.forEach(effect => {
-    if (!isEffectRelevantForDamage(effect.effectType)) {
-      return;
-    }
-
-    // Get stat key from EffectTypeFirstSubtype
-    const statKey = getStatKeyFromEffectSubtype(effect.effectTypeFirstSubtype);
-    if (statKey) {
-      mods.push({
-        statKey,
-        value: effect.value,
-        isOnHit: effect.category === EffectCategory.ON_HIT
-      });
-    }
-  });
-
-  return mods;
-}
-
-/**
- * Map EffectTypeFirstSubtype to stat key
- * This would use the existing enum mapping
- */
-function getStatKeyFromEffectSubtype(subtype: number): string | null {
-  // Import the existing function from enums.ts
-  const { getAttrKeyFromEnumId } = require('./enums');
-  return getAttrKeyFromEnumId(subtype);
 }

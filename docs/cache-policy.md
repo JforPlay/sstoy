@@ -7,4 +7,4 @@
 - 새 워커가 활성화되면 이전 앱 캐시를 정리합니다. 범용 이름을 쓰던 레거시 캐시는 이 사이트 경로의 항목만 지웁니다. 브라우저의 localStorage에 저장된 빌드·하우징 배치·언어·테마는 삭제하지 않습니다.
 - localhost 개발 서버는 새 워커를 설치하지 않습니다. 이미 설치된 옛 워커가 있으면 업데이트하되, 새 워커는 개발 요청을 캐시하거나 가로채지 않습니다.
 - 기존에 열려 있는 화면을 강제로 재시작하지 않습니다. 배포 후 워커 업데이트가 적용된 다음 일반 새로고침으로 새 코드와 데이터를 로드합니다. 실제 GitHub Pages 배포 완료·CDN 전파 시간은 별개입니다.
-- 검증: `npm test`, `npm run typecheck`, `npm run build`. 캐시 회귀 테스트는 `src/shared/__tests__/service-worker.test.ts`, 주소 버전 테스트는 `asset-url.test.ts`입니다.
+- 검증: `npm run typecheck`, `npm run build`.

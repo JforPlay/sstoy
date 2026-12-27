@@ -14,12 +14,11 @@
  */
 
 import type { AggregatedStat, StatSource, Position } from '../types';
-import { STAT_CATEGORIES, PHASE_TO_LEVEL } from '../constants';
+import { STAT_CATEGORIES } from '../constants';
 import { getState } from './state';
 import { GameData } from '../../../shared/game-data';
 import { getStatDisplayName, formatStatValue as formatStatValueFromEnums, getAttrKeyFromEnumId } from './enums';
 import { getPotentialStatBonuses } from './potentials';
-import { initializeBuffs } from './buffs';
 import { getBadgeStatSources } from './badges';
 
 // Re-export formatStatValue for convenience
@@ -76,30 +75,6 @@ export function aggregateAllStats(
   applyStatOverrides(stats);
 
   return stats;
-}
-
-/**
- * Legacy entry point - reads character info from window.state and delegates
- * to aggregateAllStats. Updates dmgcalc state in place.
- */
-export function aggregateStatsFromBuild(): void {
-  if (!window.state) return;
-
-  const masterChar = window.state.party?.master;
-  if (!masterChar || typeof masterChar === 'string') return;
-
-  const charId = typeof masterChar.id === 'string' ? parseInt(masterChar.id, 10) : masterChar.id;
-  const levelPhase = window.state.characterLevelPhase?.master || 0;
-  const level = PHASE_TO_LEVEL[levelPhase] || 1;
-
-  const dmgState = getState();
-  const lb = dmgState.limitBreak;
-
-  // Initialize buffs before aggregation so applyActiveBuffs can read them
-  initializeBuffs();
-
-  const stats = aggregateAllStats(charId, level, lb);
-  dmgState.stats = stats;
 }
 
 // =============================================================================
@@ -529,26 +504,6 @@ function aggregateBuildRankStats(stats: Map<string, AggregatedStat>): void {
 }
 
 // =============================================================================
-// 7. ACTIVE BUFFS
-// =============================================================================
-
-function applyActiveBuffs(stats: Map<string, AggregatedStat>): void {
-  const dmgState = getState();
-
-  for (const buff of dmgState.buffs) {
-    if (!buff.active) continue;
-
-    for (const effect of buff.statEffects) {
-      addSource(stats, effect.key, {
-        name: buff.name,
-        value: effect.value,
-        active: true,
-      });
-    }
-  }
-}
-
-// =============================================================================
 // TOTAL CALCULATION
 // =============================================================================
 
@@ -624,43 +579,6 @@ export function getStat(statKey: string): number {
   return getState().stats.get(statKey)?.total || 0;
 }
 
-/**
- * Get the full stats map from the dmgcalc state.
- */
-export function getAllStats(): Map<string, AggregatedStat> {
-  return getState().stats;
-}
-
-/**
- * Toggle an individual stat source on/off and recalculate totals.
- */
-export function toggleStatSource(statKey: string, sourceIndex: number): void {
-  const stat = getState().stats.get(statKey);
-  if (stat?.sources[sourceIndex]) {
-    stat.sources[sourceIndex].active = !stat.sources[sourceIndex].active;
-    calculateTotals(getState().stats);
-  }
-}
-
-/**
- * Get stats grouped by category for UI display.
- */
-export function getStatsByCategory(): Map<string, Map<string, AggregatedStat>> {
-  const categorized = new Map<string, Map<string, AggregatedStat>>();
-
-  for (const [categoryName, statKeys] of Object.entries(STAT_CATEGORIES)) {
-    const categoryMap = new Map<string, AggregatedStat>();
-    for (const key of statKeys) {
-      const stat = getState().stats.get(key);
-      if (stat) {
-        categoryMap.set(key, stat);
-      }
-    }
-    categorized.set(categoryName, categoryMap);
-  }
-
-  return categorized;
-}
 
 // Re-export getStatDisplayName so UI modules can import it from stats
 export { getStatDisplayName };

@@ -130,11 +130,3 @@ export function setNoteLevel(noteId: string, level: number): void {
   state.noteOverrides[noteId] = Math.max(0, Math.min(99, Math.floor(level)));
 }
 
-export function setPotentialLevel(potId: string, level: number): void {
-  // Max level = BASE_POTENTIAL_LEVEL(6) + potential.MaxLevel (matching app-char.ts logic)
-  const potential = (window as any).GameData?.potentials?.[potId] as any;
-  const BASE_POTENTIAL_LEVEL = 6;
-  const maxLevelBonus = potential?.MaxLevel || 0;
-  const maxLevel = BASE_POTENTIAL_LEVEL + maxLevelBonus;
-  state.potentialLevelOverrides[potId] = Math.max(1, Math.min(maxLevel, level));
-}

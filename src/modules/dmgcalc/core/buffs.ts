@@ -55,30 +55,24 @@ export function collectAllBuffs(charId: number, limitBreak: number): BuffSource[
     // Assist skill buffs
     const assistSkillId = assistData.AssistSkillId;
     if (assistSkillId) {
-      const skillName = resolveSkillName(assistSkillId);
       const skillBuffs = collectSkillBuffs(
         assistSkillId,
         `${pos}-skill`,
         assistId,
         charName,
-        'assist-skill',
-        skillName
-      );
+        'assist-skill');
       buffs.push(...skillBuffs);
     }
 
     // Assist ultimate buffs
     const assistUltId = assistData.AssistUltimateId;
     if (assistUltId) {
-      const ultName = resolveSkillName(assistUltId);
       const ultBuffs = collectSkillBuffs(
         assistUltId,
         `${pos}-ult`,
         assistId,
         charName,
-        'assist-ult',
-        ultName
-      );
+        'assist-ult');
       buffs.push(...ultBuffs);
     }
   }
@@ -95,55 +89,6 @@ export function collectAllBuffs(charId: number, limitBreak: number): BuffSource[
   return buffs;
 }
 
-/**
- * Initialize buffs in the dmgcalc state.
- * Preserves active state of previously existing buffs (matching by id).
- */
-export function initializeBuffs(): void {
-  const state = getState();
-  const masterChar = window.state?.party?.master;
-  if (!masterChar || typeof masterChar === 'string') {
-    state.buffs = [];
-    return;
-  }
-
-  const charId = typeof masterChar.id === 'string'
-    ? parseInt(masterChar.id, 10)
-    : masterChar.id;
-
-  const collected = collectAllBuffs(charId, state.limitBreak);
-
-  // Preserve active state of existing buffs (skip non-toggleable ones)
-  const prevActive = new Map(state.buffs.map((b) => [b.id, b.active]));
-  state.buffs = collected.map((buff) => ({
-    ...buff,
-    active: buff.nonToggleable
-      ? true
-      : prevActive.has(buff.id) ? prevActive.get(buff.id)! : buff.active,
-  }));
-}
-
-/**
- * Apply active buffs to a stat map (legacy helper for stats.ts).
- */
-export function applyActiveBuffsToStats(stats: Map<string, any>): void {
-  const state = getState();
-
-  for (const buff of state.buffs) {
-    if (!buff.active) continue;
-
-    for (const effect of buff.statEffects) {
-      const stat = stats.get(effect.key);
-      if (stat) {
-        stat.sources.push({
-          name: buff.name,
-          value: effect.value,
-          active: true,
-        });
-      }
-    }
-  }
-}
 
 // =============================================================================
 // 1. TALENT BUFFS (Type 1 - toggleable)
@@ -210,8 +155,7 @@ function collectSkillBuffs(
   idPrefix: string,
   sourceCharId: number,
   sourceCharName: string,
-  sourceType: 'assist-skill' | 'assist-ult',
-  skillName: string
+  sourceType: 'assist-skill' | 'assist-ult'
 ): BuffSource[] {
   const buffs: BuffSource[] = [];
   const skill = GameData.skills?.[skillId] as any;
@@ -366,8 +310,6 @@ function collectPotentialStatDisplayEntries(): BuffSource[] {
 
     const potSources = getPotentialStatBonuses(position);
     for (const src of potSources) {
-      const statDisplayName = getStatDisplayName(src.statKey);
-
       entries.push({
         id: `${position}-pot-stat-${src.statKey}-${src.name}`,
         buffId: 0,
@@ -722,13 +664,3 @@ function truncate(str: string, maxLen: number): string {
   return str.slice(0, maxLen) + '…';
 }
 
-/**
- * Resolve the localized name for a skill.
- */
-function resolveSkillName(skillId: number): string {
-  const skill = GameData.skills?.[skillId] as any;
-  if (!skill) return `Skill ${skillId}`;
-
-  const nameKey = skill.Title || skill.Name || `Skill.${skillId}.1`;
-  return GameData.skillsKR?.[nameKey] || `Skill ${skillId}`;
-}
