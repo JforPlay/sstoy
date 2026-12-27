@@ -5,10 +5,16 @@
 
 import { readCombatAttribute } from '../damage/attributes';
 import { syncRaidAbilityShield } from '../engine/boss';
-import { addCombatBuff, combatBuffCount, removeCombatBuff } from '../effects/buffs';
+import {
+  addCombatBuff,
+  combatBuffCount,
+  removeCombatBuff,
+  type CombatBuffState,
+} from '../effects/buffs';
 import {
   collectCombatBuffAttributes,
   type CombatConditionFacts,
+  type CombatCooldownChange,
   type ResolvedCombatAttributes,
 } from '../effects/effects';
 import { ATTRIBUTE, EFFECT_TYPE, ELEMENT_TAGS } from '../common/ids';
@@ -144,12 +150,16 @@ export function createBuffRules(model: CombatModel) {
 
   const hasBuffTag = (state: State, owner: string, tag: string) => {
     const ids = taggedBuffIds(tag);
-    return Object.values(state.buffs).some(
-      (buff) =>
-        buff.owner === owner &&
-        ids.has(buff.id) &&
-        (buff.expires === null || buff.expires > time(state)),
-    );
+    const now = time(state);
+
+    for (const key in state.buffs) {
+      const buff = state.buffs[key]!;
+
+      if (buff.owner === owner && ids.has(buff.id) && (buff.expires === null || buff.expires > now))
+        return true;
+    }
+
+    return false;
   };
 
   /** Add the owner's active buffs to a set of base attributes. */
@@ -203,6 +213,38 @@ export function createBuffRules(model: CombatModel) {
       : resolved;
   }
 
+  /** Cooldown changes stay the same until a buff is changed or runs out. */
+  const cooldownCache = new WeakMap<
+    CombatBuffState,
+    Record<string, { until: number; changes: CombatCooldownChange[] }>
+  >();
+
+  /** Cooldown changes of an actor, from its build and its active buffs. */
+  function cooldownChanges(state: State, actor: string): CombatCooldownChange[] {
+    let cached = cooldownCache.get(state.buffs);
+    if (!cached) {
+      cached = {};
+      cooldownCache.set(state.buffs, cached);
+    }
+
+    const now = time(state);
+    const entry = cached[actor];
+
+    if (entry && now < entry.until) return entry.changes;
+    const base = model.base[actor]!;
+    const buffs = Object.values(state.buffs).filter((buff) => buff.owner === actor);
+    const canChange =
+      base.cooldowns?.length || buffs.some((buff) => model.cooldownBuffIds.has(buff.id));
+    const changes = canChange
+      ? [...(base.cooldowns ?? []), ...(withBuffs(state, actor, base).cooldowns ?? [])]
+      : [];
+    const ends = buffs.map((buff) => buff.expires ?? Infinity).filter((expires) => expires > now);
+
+    cached[actor] = { until: Math.min(...ends), changes };
+
+    return changes;
+  }
+
   const attribute = (state: State, actor: string, type: number) =>
     readCombatAttribute(attributes(state, actor).attributes, type, tables.attributeLimits);
 
@@ -251,6 +293,7 @@ export function createBuffRules(model: CombatModel) {
     hasBuffTag,
     attributes,
     attribute,
+    cooldownChanges,
     summonAttributes,
     snapshotAttributes: (
       state: State,

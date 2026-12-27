@@ -137,14 +137,9 @@ export function createScenario(model: CombatModel): CombatScenario {
     cooldown(state, action) {
       if (!action.cooldown || action.flag === ACTION_FLAG.normal) return action.cooldown;
 
-      const canChange =
-        base[action.actor]?.cooldowns?.length ||
-        Object.values(state.buffs).some(
-          (buff) => buff.owner === action.actor && model.cooldownBuffIds.has(buff.id),
-        );
+      const changes = model.cooldownChanges(state, action.actor);
 
-      if (!canChange) return action.cooldown;
-      const changes = model.attributes(state, action.actor).cooldowns ?? [];
+      if (!changes.length) return action.cooldown;
 
       return resolveCombatCooldown(action.cooldown, cooldownSlot(action.flag), changes);
     },

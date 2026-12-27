@@ -88,6 +88,30 @@ export interface DiscContext {
 export type DiscHandler = (context: DiscContext) => void;
 
 // =============================================================================
+// CONSTANTS
+// =============================================================================
+
+/**
+ * Effect triggers raised by each event
+ */
+const EVENT_TRIGGERS: Partial<Record<DiscEvent['kind'], number[]>> = {
+  cast: [6],
+  end: [20],
+  hit: [2],
+  before: [2],
+  mark: [32, 41],
+  buff: [7],
+  remove: [8],
+  summon: [37],
+  tick: [19],
+  kill: [4],
+  hurt: [3],
+  shield: [39],
+};
+
+const NUMERIC_EFFECTS = [12, 45, 52, 53, 54, 55, 56, 57, 58, 59];
+
+// =============================================================================
 // PUBLIC API
 // =============================================================================
 
@@ -129,11 +153,35 @@ export function createCombatDiscRuntime(
         ...record.secondary.filter((row) => concertos[row.GroupId] === row.Level),
       ];
 
-      return { record, skills, effects: skills.flatMap((skill) => skill.EffectId ?? []) };
+      const stages = [1, 2, 3].map((lane) => {
+        const ids = record.fields[`skillId_s${lane}`] as number[] | undefined;
+        return ids ? ids.findIndex((id) => skills.some((skill) => skill.Id === id)) : -1;
+      });
+
+      return { record, stages, effects: skills.flatMap((skill) => skill.EffectId ?? []) };
     });
+
+  const conditionUse = new Map<DiscEvent['kind'], boolean>();
 
   return {
     enabled: active.length > 0,
+
+    /** Whether any selected record has an effect whose conditions this event checks. */
+    usesConditions(
+      kind: DiscEvent['kind'],
+      effects: Record<number, any>,
+      values: Record<number, CombatEffectValue>,
+    ): boolean {
+      let used = conditionUse.get(kind);
+      if (used === undefined) {
+        used = active.some((entry) =>
+          entry.effects.some((id) => isTriggeredBy(kind, effects[id], values[id])),
+        );
+        conditionUse.set(kind, used);
+      }
+
+      return used;
+    },
 
     staticEffects(
       actor: string,
@@ -173,12 +221,8 @@ export function createCombatDiscRuntime(
       const attributes: { id: number; target: string }[] = [];
 
       for (const entry of active) {
-        const { record, skills } = entry;
+        const { record, stages } = entry;
         const key = `disc:${record.id}:`;
-        const stages = [1, 2, 3].map((lane) => {
-          const ids = record.fields[`skillId_s${lane}`] as number[] | undefined;
-          return ids ? ids.findIndex((id) => skills.some((skill) => skill.Id === id)) : -1;
-        });
         const value = (field: string, lane = 1) => {
           const row = record.fields[field];
 
@@ -246,29 +290,12 @@ export function createCombatDiscRuntime(
         });
         if (!conditions || !effects || !values) continue;
 
-        const triggers: Partial<Record<DiscEvent['kind'], number[]>> = {
-          cast: [6],
-          end: [20],
-          hit: [2],
-          before: [2],
-          mark: [32, 41],
-          buff: [7],
-          remove: [8],
-          summon: [37],
-          tick: [19],
-          kill: [4],
-          hurt: [3],
-          shield: [39],
-        };
-
         for (const id of entry.effects) {
           const metadata = effects[id];
           const effect = values[id];
 
-          if (!metadata || !effect || !triggers[event.kind]?.includes(metadata.Trigger)) continue;
-          const numeric = [12, 45, 52, 53, 54, 55, 56, 57, 58, 59].includes(effect.EffectType);
-
-          if (event.kind === 'before' ? !numeric : numeric) continue;
+          if (!effect || !isTriggeredBy(event.kind, metadata, effect)) continue;
+          const numeric = isNumeric(effect);
           const context = { ...conditions, owner: event.actor, source: event.actor };
 
           if (
@@ -328,4 +355,27 @@ export function createCombatDiscRuntime(
       return { once, attributes };
     },
   };
+}
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+/**
+ * Whether an effect changes an attribute
+ */
+function isNumeric(effect: CombatEffectValue) {
+  return NUMERIC_EFFECTS.includes(effect.EffectType);
+}
+
+/**
+ * Whether an event starts an effect. Attributes only apply before a hit.
+ */
+function isTriggeredBy(
+  kind: DiscEvent['kind'],
+  metadata: { Trigger: number } | undefined,
+  effect: CombatEffectValue | undefined,
+): boolean {
+  if (!metadata || !effect || !EVENT_TRIGGERS[kind]?.includes(metadata.Trigger)) return false;
+  return isNumeric(effect) === (kind === 'before');
 }

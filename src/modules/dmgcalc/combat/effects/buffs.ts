@@ -38,6 +38,10 @@ export interface CombatBuffInstance {
   serialWait?: number;
 }
 
+/**
+ * Never changed in place once it is part of a battle: every change makes a new
+ * object, so results derived from it can be cached.
+ */
 export type CombatBuffState = Record<string, CombatBuffInstance>;
 
 // =============================================================================
@@ -53,21 +57,30 @@ export function combatBuffCount(
   id: number,
   time: number,
 ): number {
-  return Object.values(state)
-    .filter(
-      (buff) =>
-        buff.owner === owner && buff.id === id && (buff.expires === null || buff.expires > time),
-    )
-    .reduce((sum, buff) => sum + buff.stacks, 0);
+  let stacks = 0;
+
+  for (const instanceKey in state) {
+    const buff = state[instanceKey]!;
+
+    if (buff.id === id && buff.owner === owner && isActive(buff, time)) {
+      stacks += buff.stacks;
+    }
+  }
+
+  return stacks;
 }
 
 /**
- * Remove buffs whose time is over
+ * Remove buffs whose time is over. Returns the same object if there are none.
  */
 export function expireCombatBuffs(state: CombatBuffState, time: number): CombatBuffState {
-  return Object.fromEntries(
-    Object.entries(state).filter(([, buff]) => buff.expires === null || buff.expires > time),
-  );
+  for (const instanceKey in state) {
+    if (!isActive(state[instanceKey]!, time)) {
+      return Object.fromEntries(Object.entries(state).filter(([, buff]) => isActive(buff, time)));
+    }
+  }
+
+  return state;
 }
 
 /**
@@ -81,26 +94,24 @@ export function removeCombatBuff(
   time = 0,
 ): CombatBuffState {
   if (!Number.isInteger(reduceNum) || reduceNum < 0) throw new Error('Invalid buff stack removal');
-  const result = { ...state };
-  const first = Object.entries(state).find(
-    ([, buff]) => buff.owner === owner && buff.id === id,
-  )?.[0];
+  const instances = instancesOf(state, owner, id);
 
-  for (const [instanceKey, buff] of Object.entries(state)) {
-    if (buff.owner === owner && buff.id === id) {
-      if (reduceNum > 0 && buff.stacks > reduceNum) {
-        result[instanceKey] = {
-          ...buff,
-          stacks: buff.stacks - reduceNum,
-          ...(buff.sources ? { sources: buff.sources.slice(0, -reduceNum) } : {}),
-        };
-      } else {
-        delete result[instanceKey];
-      }
+  if (!instances.length) return state;
+  const result = { ...state };
+
+  for (const [instanceKey, buff] of instances) {
+    if (reduceNum > 0 && buff.stacks > reduceNum) {
+      result[instanceKey] = {
+        ...buff,
+        stacks: buff.stacks - reduceNum,
+        ...(buff.sources ? { sources: buff.sources.slice(0, -reduceNum) } : {}),
+      };
+    } else {
+      delete result[instanceKey];
     }
   }
 
-  return rebaseSerial(result, owner, id, time, first !== undefined && !result[first]);
+  return rebaseSerial(result, owner, id, time, !result[instances[0]![0]]);
 }
 
 /**
@@ -128,9 +139,7 @@ export function addCombatBuff(
     }
   }
 
-  const instances = Object.entries(result).filter(
-    ([, buff]) => buff.owner === owner && buff.id === definition.Id,
-  );
+  const instances = instancesOf(result, owner, definition.Id);
   const maximum = Math.max(1, definition.LaminatedNum ?? 0);
   const duration = (definition.Time ?? 0) / 10000;
   const stackable = instances.find(([, buff]) => maximum > 1 && buff.stacks < maximum);
@@ -194,6 +203,7 @@ export function addCombatBuff(
   }
 
   if (refresh) {
+    result = { ...result };
     delete result[refresh[0]];
     result = rebaseSerial(result, owner, definition.Id, time, refresh[0] === instances[0]?.[0]);
   }
@@ -234,6 +244,30 @@ function key(owner: string, id: number) {
 }
 
 /**
+ * Whether a buff's time is not over yet
+ */
+function isActive(buff: CombatBuffInstance, time: number) {
+  return buff.expires === null || buff.expires > time;
+}
+
+/**
+ * All instances of a buff on an owner, oldest first
+ */
+function instancesOf(state: CombatBuffState, owner: string, id: number) {
+  const instances: [string, CombatBuffInstance][] = [];
+
+  for (const instanceKey in state) {
+    const buff = state[instanceKey]!;
+
+    if (buff.id === id && buff.owner === owner) {
+      instances.push([instanceKey, buff]);
+    }
+  }
+
+  return instances;
+}
+
+/**
  * Recalculate the end times of stacks that expire one after another
  */
 function rebaseSerial(
@@ -243,9 +277,7 @@ function rebaseSerial(
   time: number,
   resetFirst: boolean,
 ): CombatBuffState {
-  const entries = Object.entries(state).filter(
-    ([, buff]) => buff.owner === owner && buff.id === id,
-  );
+  const entries = instancesOf(state, owner, id);
 
   if (!entries.length || entries[0]![1].serialWait === undefined) return state;
   let deadline: number | null = resetFirst ? time : entries[0]![1].expires;

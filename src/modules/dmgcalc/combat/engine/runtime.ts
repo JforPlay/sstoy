@@ -656,6 +656,8 @@ export function createCombatRuntime(scenario: CombatScenario): RotationModel<Com
 
         dispatch(state);
         state.tick++;
+        // An attack only repeats within its own tick, so older IDs are not needed.
+        state.sp.creditedAttackIds = {};
         for (const key of Object.keys(state.chargeRecovery ?? {})) {
           cooldowns.sync(state, key);
         }

@@ -249,11 +249,14 @@ export function createSupportApi(model: CombatModel) {
     extendBuff(owner, id, seconds) {
       if (!Number.isFinite(seconds)) throw new Error('Invalid buff duration extension');
 
-      for (const [key, buff] of Object.entries(state.buffs)) {
-        if (buff.owner === owner && buff.id === id && buff.expires !== null) {
-          state.buffs[key] = { ...buff, expires: buff.expires + seconds };
-        }
-      }
+      state.buffs = Object.fromEntries(
+        Object.entries(state.buffs).map(([key, buff]) => [
+          key,
+          buff.owner === owner && buff.id === id && buff.expires !== null
+            ? { ...buff, expires: buff.expires + seconds }
+            : buff,
+        ]),
+      );
     },
 
     shield: (id, target, extraSeconds) =>

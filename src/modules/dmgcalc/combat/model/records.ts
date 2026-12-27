@@ -6,6 +6,7 @@
 import { combatActorPresent } from '../engine/presence';
 import type { CombatConditionContext, ConditionActor, ConditionBuff } from '../effects/conditions';
 import type { DiscEvent } from '../records/runtime';
+import { cacheByBuffs } from './buff-cache';
 import type { CombatHitDefinition } from '../damage/hit';
 import { ATTRIBUTE } from '../common/ids';
 import type { RuntimeEvent } from '../engine/runtime';
@@ -18,6 +19,7 @@ import type { Api, CombatModel, ResolvedHit, State } from './model';
 // =============================================================================
 
 const EVENT_QUEUE = 'records:events';
+const EMPTY_QUEUE = '[]';
 const MAX_CHAINED_EVENTS = 1000;
 
 // =============================================================================
@@ -39,10 +41,12 @@ export function createRecordEvents(model: CombatModel) {
   const bossMonster = tables.bossTables.monsters[boss.monsterId];
   const bossElement = tables.bossTables.adjustments[boss.monsterId]?.EET ?? 0;
 
-  function activeBuffs(state: State) {
+  const buffsByOwner = cacheByBuffs((state) => {
     const byOwner = new Map<string, ConditionBuff[]>();
+    const now = time(state);
+
     for (const buff of Object.values(state.buffs)) {
-      if (buff.expires !== null && buff.expires <= time(state)) continue;
+      if (buff.expires !== null && buff.expires <= now) continue;
       const list = byOwner.get(buff.owner) ?? [];
       const facts = buffFacts(buff.id);
 
@@ -50,6 +54,11 @@ export function createRecordEvents(model: CombatModel) {
       byOwner.set(buff.owner, list);
     }
 
+    return byOwner;
+  });
+
+  function activeBuffs(state: State) {
+    const byOwner = buffsByOwner(state);
     return (owner: string) => byOwner.get(owner) ?? [];
   }
 
@@ -232,15 +241,19 @@ export function createRecordEvents(model: CombatModel) {
     state.script[EVENT_QUEUE] = JSON.stringify(pending);
   }
 
-  const readQueue = (state: State) =>
-    JSON.parse(String(state.script[EVENT_QUEUE] ?? '[]')) as DiscEvent[];
+  function readQueue(state: State): DiscEvent[] {
+    const queue = state.script[EVENT_QUEUE] ?? EMPTY_QUEUE;
+    return queue === EMPTY_QUEUE ? [] : JSON.parse(String(queue));
+  }
 
   const processRecords = (state: State, api: Api, event: DiscEvent, conditionActor: string) =>
     nativeRecords.process(
       state,
       event,
       model.supportApi(state, api, event.actor.split('#')[0]!),
-      recordConditions(state, conditionActor, event),
+      nativeRecords.usesConditions(event.kind, tables.effects, tables.effectValues)
+        ? recordConditions(state, conditionActor, event)
+        : undefined,
       tables.effects,
       tables.effectValues,
     );
@@ -253,7 +266,7 @@ export function createRecordEvents(model: CombatModel) {
 
       if (!pending.length) return result;
       if (round > MAX_CHAINED_EVENTS) throw new Error('레코드 버프 이벤트가 순환합니다.');
-      state.script[EVENT_QUEUE] = '[]';
+      state.script[EVENT_QUEUE] = EMPTY_QUEUE;
       for (const next of pending) {
         processRecords(state, api, next, next.actor);
       }

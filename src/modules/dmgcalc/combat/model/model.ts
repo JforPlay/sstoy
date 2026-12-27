@@ -3,7 +3,11 @@
  * Interfaces shared by the combat model modules
  */
 
-import type { ResolvedCombatAttributes, CombatConditionFacts } from '../effects/effects';
+import type {
+  CombatConditionFacts,
+  CombatCooldownChange,
+  ResolvedCombatAttributes,
+} from '../effects/effects';
 import type { CombatAreaPosition, createCombatAreaGeometry } from '../weapons/area-geometry';
 import type { CombatConditionContext } from '../effects/conditions';
 import type { DiscEvent, DiscOnce } from '../records/runtime';
@@ -168,6 +172,8 @@ export interface CombatModel extends CombatModelSetup {
     conditions: CombatConditionFacts,
   ): ResolvedCombatAttributes;
   attribute(state: State, actor: string, type: number): number;
+  /** Cooldown changes of an actor, from its build and its active buffs. */
+  cooldownChanges(state: State, actor: string): CombatCooldownChange[];
 
   proc(
     state: State,

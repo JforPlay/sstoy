@@ -8,6 +8,7 @@ import { CHARACTER, ELEMENT } from '../common/ids';
 import { dispatchCombatProcs, type CombatProcListener } from '../effects/proc-dispatch';
 import type { CombatProcContext, CombatProcOnce } from '../effects/procs';
 import { rollCombatPercent } from '../common/random';
+import { cacheByBuffs } from './buff-cache';
 import type { CombatModel, State } from './model';
 
 // =============================================================================
@@ -76,7 +77,7 @@ export function createProcDispatcher(model: CombatModel): CombatModel['proc'] {
     hitTargetCount: 1,
   };
 
-  function bossMarkFacts(state: State) {
+  const bossMarkFacts = cacheByBuffs((state) => {
     const has = (tag: string) => hasBuffTag(state, 'boss', tag);
     const waterMark1 = has('WaterMark1');
     const coldOrFrozen = has('Cold') || has('Frozen');
@@ -91,7 +92,7 @@ export function createProcDispatcher(model: CombatModel): CombatModel['proc'] {
       coldOrFrozen,
       waterMark1OrColdOrFrozen: waterMark1 || coldOrFrozen,
     };
-  }
+  });
 
   function listenerContext(current: ProcEvent, listener: CombatProcListener) {
     const { state } = current;
